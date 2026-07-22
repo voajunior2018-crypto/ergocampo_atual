@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · NIOSH — Levantamento de Carga</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{
+    --tinta:#16233a;--tinta2:#2e4b6b;--aco:#5b6b7f;--linha:#d5dbe3;
+    --papel:#f6f7f9;--branco:#fff;--amarelo:#fdf4d8;--amarelo-b:#e8c85a;
+    --verde:#0f7a4d;--verde-bg:#e6f3ec;--ambar:#9a6a00;--ambar-bg:#fdf3dc;
+    --vermelho:#b4232a;--vermelho-bg:#fbeaea;--texto:#1b2431;--suave:#61707f;--r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;-webkit-text-size-adjust:100%}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:#e8c85a;text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;letter-spacing:.02em;border-bottom:1px solid rgba(255,255,255,.10)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+  header.top{background:var(--tinta);color:#fff;padding:20px 16px;margin-bottom:20px;border-bottom:3px solid var(--amarelo-b)}
+  header.top .inner{max-width:760px;margin:0 auto}
+  .brand{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:20px;font-weight:600;margin-top:2px}
+  header.top p{font-size:13px;color:#c3d1e2;margin-top:3px}
+
+  section.card{background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:18px;margin-bottom:16px}
+  .step{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .step .n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--tinta);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .step h2{font-size:16px;font-weight:600;color:var(--tinta)}
+  .hint{font-size:12.5px;color:var(--suave);margin:-6px 0 12px 36px}
+
+  label.f{display:block;font-size:12.5px;font-weight:600;color:var(--tinta2);margin:10px 0 4px}
+  input[type=text],input[type=number],select{width:100%;font-size:15px;font-family:inherit;color:var(--texto);padding:9px 11px;border:1px solid var(--linha);border-radius:8px;background:var(--branco)}
+  input.num{background:var(--amarelo);border-color:var(--amarelo-b)}
+  input:focus,select:focus{outline:2px solid var(--tinta2);outline-offset:0;border-color:var(--tinta2)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+
+  .aviso-escopo{background:#eef3fa;border:1px solid var(--linha);border-left:4px solid var(--tinta2);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--tinta2);line-height:1.5;margin-bottom:16px}
+  .aviso-escopo b{color:var(--tinta)}
+  .modelo-desc{font-size:12.5px;color:var(--suave);background:var(--papel);border-radius:8px;padding:10px 12px;margin-top:10px;line-height:1.5}
+
+  .od{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .od .col{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:10px}
+  .od .col h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);margin-bottom:2px}
+
+  table.mult{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+  table.mult th{background:var(--tinta);color:#fff;font-weight:600;padding:6px 6px;font-size:11.5px}
+  table.mult td{border:1px solid var(--linha);padding:5px 6px;text-align:center}
+  table.mult td.k{text-align:left;font-weight:600;color:var(--tinta2)}
+
+  .imed{background:var(--tinta);color:#fff;border-radius:var(--r);padding:14px;text-align:center;margin-top:12px}
+  .imed .lbl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#a9bdd4}
+  .imed .val{font-size:22px;font-weight:700;margin-top:2px}
+  .imed .val small{font-size:13px;font-weight:600;color:#c3d1e2}
+
+  .veredito{border-radius:var(--r);padding:18px;text-align:center;margin-top:12px;border:2px solid var(--linha);background:var(--papel)}
+  .veredito.ok{background:var(--verde-bg);border-color:var(--verde)}
+  .veredito.med{background:var(--ambar-bg);border-color:var(--ambar)}
+  .veredito.no{background:var(--vermelho-bg);border-color:var(--vermelho)}
+  .veredito .t{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+  .veredito .r{font-size:26px;font-weight:700;margin-top:4px;color:var(--suave)}
+  .veredito.ok .r{color:var(--verde)}
+  .veredito.med .r{color:var(--ambar)}
+  .veredito.no .r{color:var(--vermelho)}
+  .veredito .sub{font-size:12.5px;color:var(--suave);margin-top:6px;line-height:1.4}
+
+  .faixas{font-size:12px;color:var(--suave);margin-top:10px;line-height:1.6}
+  .faixas b{color:var(--tinta)}
+  .pill{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:middle}
+
+  .actions{position:sticky;bottom:0;background:var(--papel);padding:14px 0;margin-top:8px}
+  .btn-pdf{width:100%;background:var(--tinta);color:#fff;border:none;padding:15px;border-radius:var(--r);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn-pdf:active{background:var(--tinta2)}
+  .btn-ghost{width:100%;background:none;border:1px solid var(--linha);color:var(--suave);padding:10px;border-radius:8px;font-size:13px;margin-top:8px;cursor:pointer;font-family:inherit}
+  .foot{font-size:11.5px;color:var(--suave);text-align:center;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu"><span style="font-size:15px;line-height:1">&#8249;</span> Menu ErgoCampo</a>
+
+<header class="top">
+  <div class="inner">
+    <div class="brand">ErgoCampo</div>
+    <div style="display:flex;align-items:center;gap:12px"><img src="img/niosh.webp" data-alt="niosh.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>NIOSH &middot; Levantamento de Carga</h1>
+    <p>Equação revisada (RWL e Índice de Levantamento) · gera laudo em PDF</p></div></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="aviso-escopo">
+    <b>Escopo:</b> avaliação biomecânica do <b>levantamento manual de cargas</b> (NR-17, item 17.5). Calcula o
+    Limite de Peso Recomendado (RWL) e o Índice de Levantamento (IL). Analisa-se <b>origem</b> e <b>destino</b>;
+    o IL que vale é o <b>maior</b> dos dois.
+  </div>
+
+  <!-- 1 IDENTIFICACAO -->
+  <section class="card">
+    <div class="step"><div class="n">1</div><h2>Identificação</h2></div>
+    <div class="grid2">
+      <div><label class="f">Empresa</label><input type="text" id="empresa"></div>
+      <div><label class="f">CNPJ</label><input type="text" id="cnpj"></div>
+    </div>
+    <label class="f">Setor / posto avaliado</label><input type="text" id="setor">
+    <label class="f">Tarefa de levantamento</label><input type="text" id="tarefa" placeholder="Ex.: retirar saco de adubo do palete para a bancada">
+    <div class="grid2">
+      <div><label class="f">Data</label><input type="text" id="data" placeholder="__/__/____"></div>
+      <div><label class="f">Responsável técnico</label><input type="text" id="resp"></div>
+    </div>
+    <label class="f">Registro profissional</label><input type="text" id="registro">
+  </section>
+
+  <!-- 2 CARGA E FREQUENCIA -->
+  <section class="card">
+    <div class="step"><div class="n">2</div><h2>Carga, frequência e pega</h2></div>
+    <label class="f">Peso da carga — L (kg)</label>
+    <input type="number" step="0.1" class="num" id="peso" oninput="recalc()" placeholder="Ex.: 15">
+    <div class="grid2">
+      <div>
+        <label class="f">Frequência — F (levantamentos/min)</label>
+        <input type="number" step="0.1" class="num" id="freq" oninput="recalc()" placeholder="Ex.: 2">
+      </div>
+      <div>
+        <label class="f">Duração da tarefa</label>
+        <select id="dur" onchange="recalc()">
+          <option value="1">Até 1 hora</option>
+          <option value="2">Mais de 1 até 2 horas</option>
+          <option value="8">Mais de 2 até 8 horas</option>
+          <option value="8x">Mais de 8 horas (jornada estendida — ver ressalva)</option>
+        </select>
+      </div>
+    </div>
+    <div id="avisoDom" style="display:none;margin:8px 0;padding:9px 11px;border-radius:9px;background:#fdf3e0;color:#7a5410;font-size:12.5px;line-height:1.45"></div>
+    <label class="f">Qualidade da pega (acoplamento mão-carga)</label>
+    <select id="coup" onchange="recalc()">
+      <option value="bom">Boa (alças/recortes adequados)</option>
+      <option value="regular">Regular (dá pra segurar, sem alça ideal)</option>
+      <option value="ruim">Ruim (difícil de segurar, sem pega)</option>
+    </select>
+    <label class="f">Precisa de controle preciso no destino?</label>
+    <select id="ctrl" onchange="recalc()">
+      <option value="nao">Não — o IL é calculado pela origem (padrão NIOSH)</option>
+      <option value="sim">Sim — avalia origem e destino, e usa o pior</option>
+    </select>
+    <div class="modelo-desc">F mínimo considerado: 0,2 lev/min (≈ 1 levantamento a cada 5 min) — a frequência é por <b>minuto</b>. "Controle no destino" = quando o trabalhador precisa posicionar/segurar a carga com cuidado ao soltar; nesse caso o destino também conta.</div>
+  </section>
+
+  <!-- 3 GEOMETRIA ORIGEM/DESTINO -->
+  <section class="card">
+    <div class="step"><div class="n">3</div><h2>Geometria — origem e destino</h2></div>
+    <div class="hint">Medidas em cm e graus, no início (origem) e no fim (destino) do levantamento.</div>
+    <div class="od">
+      <div class="col">
+        <h3>Origem</h3>
+        <label class="f">H — dist. horizontal (cm)</label>
+        <input type="number" step="1" class="num" id="Ho" oninput="recalc()" placeholder="25 a 63">
+        <label class="f">V — altura das mãos (cm)</label>
+        <input type="number" step="1" class="num" id="Vo" oninput="recalc()" placeholder="0 a 175">
+        <label class="f">A — ângulo de giro (°)</label>
+        <input type="number" step="1" class="num" id="Ao" oninput="recalc()" placeholder="0 a 135">
+      </div>
+      <div class="col">
+        <h3>Destino</h3>
+        <label class="f">H — dist. horizontal (cm)</label>
+        <input type="number" step="1" class="num" id="Hd" oninput="recalc()" placeholder="25 a 63">
+        <label class="f">V — altura das mãos (cm)</label>
+        <input type="number" step="1" class="num" id="Vd" oninput="recalc()" placeholder="0 a 175">
+        <label class="f">A — ângulo de giro (°)</label>
+        <input type="number" step="1" class="num" id="Ad" oninput="recalc()" placeholder="0 a 135">
+      </div>
+    </div>
+    <div class="modelo-desc"><b>H:</b> distância horizontal das mãos até o ponto entre os tornozelos. <b>V:</b> altura das mãos em relação ao chão. <b>A:</b> giro do corpo em relação à posição frontal. <b>D</b> (percurso vertical) é calculado sozinho pela diferença de altura entre origem e destino.</div>
+  </section>
+
+  <!-- 4 RESULTADO -->
+  <section class="card">
+    <div class="step"><div class="n">4</div><h2>Resultado</h2></div>
+    <table class="mult">
+      <tr><th>Multiplicador</th><th>Origem</th><th>Destino</th></tr>
+      <tr><td class="k">HM (horizontal)</td><td id="HMo">—</td><td id="HMd">—</td></tr>
+      <tr><td class="k">VM (vertical)</td><td id="VMo">—</td><td id="VMd">—</td></tr>
+      <tr><td class="k">DM (percurso, D=<span id="Dval">—</span> cm)</td><td id="DMo">—</td><td id="DMd">—</td></tr>
+      <tr><td class="k">AM (assimetria)</td><td id="AMo">—</td><td id="AMd">—</td></tr>
+      <tr><td class="k">FM (frequência)</td><td id="FMo">—</td><td id="FMd">—</td></tr>
+      <tr><td class="k">CM (pega)</td><td id="CMo">—</td><td id="CMd">—</td></tr>
+    </table>
+
+    <div class="grid2" style="margin-top:12px">
+      <div class="imed"><div class="lbl">RWL origem</div><div class="val" id="RWLo">— <small>kg</small></div></div>
+      <div class="imed"><div class="lbl">RWL destino</div><div class="val" id="RWLd">— <small>kg</small></div></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="imed"><div class="lbl">IL origem</div><div class="val" id="ILo">—</div></div>
+      <div class="imed"><div class="lbl">IL destino</div><div class="val" id="ILd">—</div></div>
+    </div>
+
+    <div class="veredito" id="vGlobal">
+      <div class="t">Índice de Levantamento (governa o maior)</div>
+      <div class="r" id="vR">Preencha os dados</div>
+      <div class="sub" id="vSub">IL = peso da carga ÷ RWL. O maior IL (origem ou destino) determina o risco.</div>
+    </div>
+
+    <div id="diag" style="display:none;margin-top:10px;padding:11px 13px;border-radius:8px;background:var(--vermelho-bg);border:1px solid var(--vermelho);color:var(--vermelho);font-size:12.5px;line-height:1.5"></div>
+
+    <div class="faixas">
+      <span class="pill" style="background:var(--verde)"></span><b>IL ≤ 1,0</b> — aceitável (baixo risco para a maioria dos trabalhadores).<br>
+      <span class="pill" style="background:var(--ambar)"></span><b>1,0 &lt; IL ≤ 3,0</b> — risco aumentado; requer melhoria/reprojeto da tarefa.<br>
+      <span class="pill" style="background:var(--vermelho)"></span><b>IL &gt; 3,0</b> — risco alto; intervenção prioritária.
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn-pdf" onclick="gerarPDF()">Gerar laudo em PDF</button>
+    <button class="btn-ghost" onclick="limpar()">Limpar tudo</button>
+  </div>
+
+  <div class="foot">
+    Base: Equação de Levantamento NIOSH revisada (Waters et al., 1994) · NR-17, item 17.5.<br>
+    ErgoCampo — ferramenta interna de apoio técnico.
+  </div>
+</div>
+
+<script>
+const LC = 23;
+const FM_TABLE = {
+  '1': { F:[0.2,0.5,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+    lo:[1.00,0.97,0.94,0.91,0.88,0.84,0.80,0.75,0.70,0.60,0.52,0.45,0.41,0.37,0.00,0.00,0.00],
+    hi:[1.00,0.97,0.94,0.91,0.88,0.84,0.80,0.75,0.70,0.60,0.52,0.45,0.41,0.37,0.34,0.31,0.28] },
+  '2': { F:[0.2,0.5,1,2,3,4,5,6,7,8,9,10,11,12],
+    lo:[0.95,0.92,0.88,0.84,0.79,0.72,0.60,0.50,0.42,0.35,0.30,0.26,0.00,0.00],
+    hi:[0.95,0.92,0.88,0.84,0.79,0.72,0.60,0.50,0.42,0.35,0.30,0.26,0.23,0.21] },
+  '8': { F:[0.2,0.5,1,2,3,4,5,6,7,8,9,10],
+    lo:[0.85,0.81,0.75,0.65,0.55,0.45,0.35,0.27,0.22,0.18,0.00,0.00],
+    hi:[0.85,0.81,0.75,0.65,0.55,0.45,0.35,0.27,0.22,0.18,0.15,0.13] }
+};
+
+function num(id){ const v=parseFloat(document.getElementById(id).value); return isNaN(v)?null:v; }
+
+function HM(H){ if(H==null) return null; if(H<25) return 1.0; if(H>63) return 0; return 25/H; }
+function VM(V){ if(V==null) return null; if(V<0||V>175) return 0; return 1-0.003*Math.abs(V-75); }
+function DM(D){ if(D==null) return null; if(D<25) return 1.0; if(D>175) return 0; return 0.82+4.5/D; }
+function AM(A){ if(A==null) return null; if(A<0) A=0; if(A>135) return 0; return 1-0.0032*A; }
+function CM(coup,V){ if(V==null) return null; const hi=V>=75;
+  if(coup==='bom') return 1.00; if(coup==='regular') return hi?1.00:0.95; return 0.90; }
+function FM(F,V,dur){ if(F==null||V==null) return null;
+  // '8x' (jornada > 8 h): a equação NIOSH é formalmente limitada a 8 h e NÃO há
+  // FM validado acima disso — usa-se a tabela de 2–8 h como aproximação
+  // conservadora, com ressalva de limitação declarada no laudo (Regra VOASEG).
+  const tb=FM_TABLE[dur==='8x'?'8':dur]; const arr=(V>=75)?tb.hi:tb.lo; const Fs=tb.F;
+  if(F<=Fs[0]) return arr[0];
+  if(F>Fs[Fs.length-1]) return 0;
+  for(let i=0;i<Fs.length-1;i++){
+    if(F>=Fs[i]&&F<=Fs[i+1]){
+      const frac=(F-Fs[i])/(Fs[i+1]-Fs[i]);
+      return arr[i]+(arr[i+1]-arr[i])*frac;
+    }
+  }
+  return 0;
+}
+function f2(x){ return (x==null)?'—':x.toFixed(2); }
+
+let R = {}; // guarda resultados p/ PDF
+
+function recalc(){
+  const L=num('peso'), F=num('freq'), dur=document.getElementById('dur').value, coup=document.getElementById('coup').value;
+  const Ho=num('Ho'),Vo=num('Vo'),Ao=num('Ao'),Hd=num('Hd'),Vd=num('Vd'),Ad=num('Ad');
+  let D=null;
+  if(Vo!=null&&Vd!=null) D=Math.abs(Vd-Vo);
+  document.getElementById('Dval').textContent = D==null?'—':D.toFixed(0);
+
+  const fm = FM(F,Vo,dur); // FM usa sempre a altura V da ORIGEM (manual NIOSH, item 1.3.5.4)
+  const hmo=HM(Ho),vmo=VM(Vo),dmo=DM(D),amo=AM(Ao),fmo=fm,cmo=CM(coup,Vo);
+  const hmd=HM(Hd),vmd=VM(Vd),dmd=DM(D),amd=AM(Ad),fmd=fm,cmd=CM(coup,Vd);
+
+  document.getElementById('HMo').textContent=f2(hmo); document.getElementById('HMd').textContent=f2(hmd);
+  document.getElementById('VMo').textContent=f2(vmo); document.getElementById('VMd').textContent=f2(vmd);
+  document.getElementById('DMo').textContent=f2(dmo); document.getElementById('DMd').textContent=f2(dmd);
+  document.getElementById('AMo').textContent=f2(amo); document.getElementById('AMd').textContent=f2(amd);
+  document.getElementById('FMo').textContent=f2(fmo); document.getElementById('FMd').textContent=f2(fmd);
+  document.getElementById('CMo').textContent=f2(cmo); document.getElementById('CMd').textContent=f2(cmd);
+
+  function rwl(hm,vm,dm,am,fm,cm){
+    if([hm,vm,dm,am,fm,cm].some(x=>x==null)) return null;
+    return LC*hm*vm*dm*am*fm*cm;
+  }
+  const RWLo=rwl(hmo,vmo,dmo,amo,fmo,cmo), RWLd=rwl(hmd,vmd,dmd,amd,fmd,cmd);
+  document.getElementById('RWLo').innerHTML=(RWLo==null?'—':RWLo.toFixed(1))+' <small>kg</small>';
+  document.getElementById('RWLd').innerHTML=(RWLd==null?'—':RWLd.toFixed(1))+' <small>kg</small>';
+
+  const ctrl=document.getElementById('ctrl').value;
+  let ILo=null, ILd=null;
+  if(L!=null&&RWLo!=null) ILo = RWLo>0 ? L/RWLo : Infinity;
+  if(L!=null&&RWLd!=null) ILd = RWLd>0 ? L/RWLd : Infinity;
+  document.getElementById('ILo').textContent = ILo==null?'—':(ILo===Infinity?'∞':ILo.toFixed(2));
+  document.getElementById('ILd').textContent = ILd==null?'—':(ILd===Infinity?'∞':ILd.toFixed(2));
+
+  // diagnóstico: o que está fora de faixa
+  const motivos=[];
+  if(Ho!=null&&Ho>63) motivos.push('H da origem ('+Ho+' cm) passou de 63 cm — aproxime a carga do corpo.');
+  if(Vo!=null&&(Vo<0||Vo>175)) motivos.push('V da origem fora de 0 a 175 cm.');
+  if(Ao!=null&&Ao>135) motivos.push('Giro A da origem acima de 135°.');
+  if(ctrl==='sim'){
+    if(Hd!=null&&Hd>63) motivos.push('H do destino ('+Hd+' cm) passou de 63 cm — aproxime a carga do corpo.');
+    if(Vd!=null&&(Vd<0||Vd>175)) motivos.push('V do destino fora de 0 a 175 cm.');
+    if(Ad!=null&&Ad>135) motivos.push('Giro A do destino acima de 135°.');
+  }
+  if(D!=null&&D>175) motivos.push('Percurso vertical (D='+D.toFixed(0)+' cm) acima de 175 cm.');
+  if(fmo===0&&F!=null&&Vo!=null) motivos.push('Frequência ('+F+' lev/min) alta demais para a altura/duração — reduza a frequência, encurte a duração ou eleve a origem. Lembre: é por MINUTO.');
+  const diag=document.getElementById('diag');
+
+  const box=document.getElementById('vGlobal'), rEl=document.getElementById('vR'), sub=document.getElementById('vSub');
+
+  // IL que governa: só origem (padrão) ou o pior entre origem/destino (controle no destino)
+  let IL=null;
+  if(ctrl==='sim'){ const vs=[ILo,ILd].filter(x=>x!=null); IL = vs.length?Math.max(...vs):null; }
+  else { IL = ILo; }
+
+  if(IL==null){
+    box.className='veredito'; rEl.textContent='Preencha os dados';
+    sub.textContent='IL = peso da carga ÷ RWL.';
+    diag.style.display='none'; diag.innerHTML=''; R={}; return;
+  }
+  let cls,txt,msg;
+  if(IL===Infinity){ cls='no'; txt='TAREFA INVIÁVEL'; msg='Um multiplicador zerou (condição fora de faixa). Veja os motivos abaixo e ajuste.'; }
+  else if(IL<=1.0){ cls='ok'; txt='IL = '+IL.toFixed(2)+' — ACEITÁVEL'; msg='Dentro do limite recomendado para a maioria dos trabalhadores. Manter monitoramento.'; }
+  else if(IL<=3.0){ cls='med'; txt='IL = '+IL.toFixed(2)+' — RISCO MODERADO'; msg='Acima do limite recomendado. Requer melhoria (reduzir peso, aproximar a carga, elevar a origem, reduzir giro/frequência).'; }
+  else { cls='no'; txt='IL = '+IL.toFixed(2)+' — RISCO ALTO'; msg='Muito acima do limite. Intervenção prioritária de engenharia/organização.'; }
+  box.className='veredito '+cls; rEl.textContent=txt; sub.textContent=msg;
+
+  if(motivos.length){ diag.style.display='block';
+    diag.innerHTML='<b>O que está fora de faixa:</b><ul style="margin:6px 0 0 18px;padding:0">'+motivos.map(m=>'<li style="margin-bottom:3px">'+m+'</li>').join('')+'</ul>'; }
+  else { diag.style.display='none'; diag.innerHTML=''; }
+
+  const ressalva=(dur==='8x')
+    ? 'RESSALVA — exposição acima de 8 h: a equação NIOSH é limitada a 8 h e não há multiplicador de frequência validado além disso. FM aplicado = categoria 2–8 h (aproximação conservadora). Interpretar o IL como estimativa; recomenda-se medida organizacional direta sobre a jornada (17.4.1 "c").'
+    : '';
+  const avisoEl=document.getElementById('avisoDom');
+  if(avisoEl){ avisoEl.textContent=ressalva; avisoEl.style.display=ressalva?'block':'none'; }
+  R={L,F,dur,coup,ctrl,Ho,Vo,Ao,Hd,Vd,Ad,D,hmo,vmo,dmo,amo,fmo,cmo,hmd,vmd,dmd,amd,fmd,cmd,RWLo,RWLd,ILo,ILd,IL,txt,ressalva};
+}
+
+/* PDF */
+function val(id){ const v=(document.getElementById(id)||{}).value; return (v&&v.trim())?v.trim():'—'; }
+function sane(s){ return (s||'').normalize('NFC'); }
+function gerarPDF(){
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  recalc();
+  const { jsPDF } = window.jspdf;
+  const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=0;
+  function checkPage(){ if(y>272){ doc.addPage(); y=22; } }
+  function secTitle(t){ y+=4; checkPage(); doc.setFillColor(22,35,58); doc.rect(M,y,W-2*M,7,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.text(sane(t),M+2,y+4.8); y+=11; doc.setTextColor(30,40,53); }
+  function linha(rot,valor){ checkPage(); doc.setFont('helvetica','bold'); doc.setTextColor(46,75,107); doc.setFontSize(8.5);
+    doc.text(sane(rot),M+2,y); doc.setFont('helvetica','normal'); doc.setTextColor(30,40,53); doc.text(sane(String(valor)),M+62,y); y+=6; }
+
+  doc.setFillColor(22,35,58); doc.rect(0,0,W,26,'F'); doc.setFillColor(232,200,90); doc.rect(0,26,W,1.3,'F');
+  doc.setTextColor(169,189,212); doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.text((function(){try{var n=JSON.parse(localStorage.getItem('ec_brand')||'{}').nome;return n?n.toUpperCase():'ERGOCAMPO'}catch(e){return 'ERGOCAMPO'}})(),M,11);;try{var _B=JSON.parse(localStorage.getItem('ec_brand')||'{}');if(_B.logo){var _f=_B.logo.indexOf('image/png')>-1?'PNG':'JPEG';var _h=13,_a=_B.logoAsp||3,_w=_h*_a;if(_w>48){_w=48;_h=_w/_a;}try{doc.addImage(_B.logo,_f,W-M-_w,(26-_h)/2,_w,_h);}catch(e){}}}catch(e){}
+  doc.setTextColor(255,255,255); doc.setFontSize(13); doc.text('Laudo NIOSH — Levantamento de Carga',M,18);
+  doc.setTextColor(195,209,226); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.text('Equação revisada (RWL e Índice de Levantamento) · NR-17, item 17.5',M,23);
+  y=34;
+
+  secTitle('1. Identificação');
+  linha('Empresa', val('empresa')); linha('CNPJ', val('cnpj')); linha('Setor / posto', val('setor'));
+  linha('Tarefa', val('tarefa')); linha('Data', val('data'));
+
+  secTitle('2. Parâmetros');
+  linha('Peso da carga (L)', (R.L!=null? R.L+' kg':'—'));
+  linha('Frequência (F)', (R.F!=null? R.F+' lev/min':'—'));
+  linha('Duração', R.dur==='1'?'até 1 h':(R.dur==='2'?'1 a 2 h':(R.dur==='8x'?'MAIS de 8 h (jornada estendida)':'2 a 8 h')));
+  if(R.ressalva){ const ls=doc.splitTextToSize(R.ressalva,W-2*M2-4); doc.setFontSize(7.5); doc.setTextColor(122,84,16); doc.text(ls,M2+2,y); y+=ls.length*3.3+2; doc.setTextColor(20); doc.setFontSize(9); }
+  linha('Pega (acoplamento)', R.coup==='bom'?'Boa':(R.coup==='regular'?'Regular':'Ruim'));
+  linha('Controle no destino', R.ctrl==='sim'?'Sim (avalia origem e destino)':'Não (governa a origem)');
+  linha('D (percurso vertical)', (R.D!=null? R.D.toFixed(0)+' cm':'—'));
+
+  secTitle('3. Multiplicadores e RWL');
+  doc.setFontSize(8.5);
+  const rows=[
+    ['','Origem','Destino'],
+    ['H (cm)', R.Ho??'—', R.Hd??'—'],
+    ['V (cm)', R.Vo??'—', R.Vd??'—'],
+    ['A (°)', R.Ao??'—', R.Ad??'—'],
+    ['HM', f2(R.hmo), f2(R.hmd)],
+    ['VM', f2(R.vmo), f2(R.vmd)],
+    ['DM', f2(R.dmo), f2(R.dmd)],
+    ['AM', f2(R.amo), f2(R.amd)],
+    ['FM', f2(R.fmo), f2(R.fmd)],
+    ['CM', f2(R.cmo), f2(R.cmd)],
+    ['RWL (kg)', R.RWLo!=null?R.RWLo.toFixed(1):'—', R.RWLd!=null?R.RWLd.toFixed(1):'—'],
+    ['IL', R.ILo==null?'—':(R.ILo===Infinity?'inviável':R.ILo.toFixed(2)), R.ILd==null?'—':(R.ILd===Infinity?'inviável':R.ILd.toFixed(2))]
+  ];
+  rows.forEach((r,i)=>{ checkPage();
+    if(i===0){ doc.setFont('helvetica','bold'); doc.setTextColor(46,75,107);} else { doc.setFont('helvetica','normal'); doc.setTextColor(30,40,53);}
+    doc.text(sane(String(r[0])),M+2,y); doc.text(sane(String(r[1])),M+70,y,{align:'center'}); doc.text(sane(String(r[2])),M+120,y,{align:'center'}); y+=5.6;
+  });
+  y+=2; checkPage();
+
+  // veredito
+  let cls='na';
+  if(R.IL!=null){ if(R.IL===Infinity||R.IL>3) cls='no'; else if(R.IL>1) cls='med'; else cls='ok'; }
+  const col = cls==='ok'?[15,122,77]:(cls==='med'?[154,106,0]:(cls==='no'?[180,35,42]:[97,112,127]));
+  doc.setDrawColor.apply(doc,col); doc.setLineWidth(0.6); doc.roundedRect(M,y,W-2*M,16,2,2,'S');
+  doc.setTextColor.apply(doc,col); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text('VEREDITO: '+(R.txt||'PREENCHER'), W/2, y+10, {align:'center'}); y+=24;
+
+  if(y>250){ doc.addPage(); y=30; }
+  doc.setDrawColor(120,120,120); doc.setLineWidth(0.3); doc.line(M+10,y,M+90,y);
+  doc.setFontSize(8); doc.setTextColor(97,112,127); doc.setFont('helvetica','normal');
+  doc.text('Responsável técnico',M+10,y+5); doc.text(sane(val('resp')+'   '+val('registro')),M+10,y+9);
+  doc.line(W-M-70,y,W-M-10,y); doc.text('Data: '+val('data'),W-M-70,y+5);
+
+  const total=doc.internal.getNumberOfPages();
+  for(let i=1;i<=total;i++){ doc.setPage(i); doc.setFontSize(7); doc.setTextColor(150);
+    doc.text((function(){try{var b=JSON.parse(localStorage.getItem('ec_brand')||'{}');var s=b.nome||'ErgoCampo';if(b.reg)s+=' \u00b7 '+b.reg;return s}catch(e){return 'ErgoCampo'}})()+' · Laudo NIOSH · levantamento de carga',W/2,290,{align:'center'});
+    doc.text('Pág. '+i+'/'+total,W-M,290,{align:'right'}); }
+  const nome=(val('setor')!=='—'?val('setor'):'laudo').replace(/[^\w]/g,'_');
+  doc.save('laudo_niosh_'+nome+'.pdf');
+}
+
+function limpar(){
+  if(!confirm('Apagar todos os dados preenchidos?'))return;
+  document.querySelectorAll('input').forEach(i=>i.value='');
+  document.getElementById('dur').value='1'; document.getElementById('coup').value='bom'; document.getElementById('ctrl').value='nao';
+  recalc();
+}
+recalc();
+
+/* ===== Integração ErgoCampo · GHE ativo ===== */
+window.ecSalvarNoGhe=function(){
+  if(typeof recalc==='function') recalc();
+  if(!R||R.IL==null){ alert('Preencha os dados do levantamento antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa'); 
+  EC.salvarResultado(EC.ctxId(),'niosh',{
+    tarefa:(t&&t.value?t.value.trim():'—'),
+    peso:R.L, rwlOrigem:R.RWLo==null?null:+R.RWLo.toFixed(1), rwlDestino:R.RWLd==null?null:+R.RWLd.toFixed(1),
+    il:R.IL===Infinity?null:+R.IL.toFixed(2), inviavel:R.IL===Infinity, ressalva:R.ressalva||'',
+    veredito:R.txt+(R.ressalva?' · '+R.ressalva:'')
+  });
+  EC.salvouEVoltar('Tarefa NIOSH salva no GHE.','Registrar outra tarefa de levantamento');
+};
+(function(){
+  const c=EC.aplicarContexto({empresa:'empresa',setor:'setor',data:'data',resp:'resp'});
+  if(c) EC.faixaContexto(c,'💾 Salvar tarefa no GHE');
+  else EC.ofertaVinculo();
+})();
+</script>
+</body>
+</html>

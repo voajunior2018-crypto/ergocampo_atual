@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · REBA — Postura de Corpo Inteiro</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--amarelo:#e0a800;--laranja:#e8720c;--vermelho:#b4232a;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);font-weight:700;margin:2px 0 10px;border-left:3px solid var(--ouro);padding-left:8px}
+  .q{margin-bottom:12px}
+  .q>label{display:block;font-size:13.5px;font-weight:600;color:var(--texto);margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{flex:1 1 auto;min-width:70px;padding:9px 8px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:12.5px;font-family:inherit;color:var(--tinta2);cursor:pointer;line-height:1.25}
+  .opts button.on{background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600}
+  .adj{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .adj label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--suave);background:var(--papel);border:1px solid var(--linha);border-radius:20px;padding:5px 10px;cursor:pointer}
+  .adj input{accent-color:var(--tinta)}
+  .campo{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;margin-top:4px}
+  .sub{font-size:12px;color:var(--suave);margin-top:5px}
+  .partial{display:flex;justify-content:space-between;font-size:12.5px;color:var(--suave);padding:3px 0;border-top:1px dashed var(--linha)}
+  .partial b{color:var(--tinta)}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px}
+  .result .rt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+  .result .rn{font-size:15px;font-weight:700}
+  .result .rie{font-size:12.5px;margin-top:8px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .btn:active{opacity:.9}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:5px;position:relative;vertical-align:middle;flex:0 0 auto;user-select:none}
+  .help .tip{display:none;position:absolute;left:50%;top:150%;transform:translateX(-50%);width:230px;max-width:74vw;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:90;text-align:left;white-space:normal}
+  .help .tip::before{content:'';position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#0f1a2e;border-top:0}
+  .help:hover .tip,.help.show .tip{display:block}
+
+  .opts button{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .opts button img{width:100%;max-width:110px;border-radius:8px;display:block;background:#fff}
+  .opts button.comimg{padding:8px 8px 10px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/reba.webp" data-alt="reba.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>REBA — Rapid Entire Body Assessment</h1>
+  <p>Postura de corpo inteiro · avalie o pico representativo do ciclo · gera laudo em PDF</p><a href="img/prancha.webp" target="_blank" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#7fd4a6;text-decoration:none;border:1px solid rgba(127,212,166,.4);padding:4px 10px;border-radius:20px">📐 Prancha angular VOASEG</a></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+
+  <div class="card">
+    <label style="font-size:12px;font-weight:600;color:var(--tinta2)">Tarefa / posto avaliado</label>
+    <input id="tarefa" class="campo" placeholder="Ex.: Ensaque na esteira — pico de flexão de tronco">
+    <div class="sub">Avalie a postura do <b>pior momento representativo</b> do ciclo (o que se repete), não o pior absoluto que aconteceu uma vez.</div>
+  </div>
+
+  <!-- GRUPO A -->
+  <div class="card">
+    <div class="grp">Grupo A · Pescoço, Tronco e Pernas</div>
+
+    <div class="q">
+      <label>Pescoço <span class="help" data-tip="Ângulo do pescoço em relação ao tronco. Flexão até 20° (cabeça levemente baixa) = +1; acima de 20° OU em extensão (olhando pra cima) = +2. Ex.: conferir etiqueta no alto = extensão = +2.">?</span></label>
+      <div class="opts" data-seg="neck">
+        <button data-v="1">0–20° flexão (+1)</button>
+        <button data-v="2">&gt;20° ou extensão (+2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="neckTw"> torção +1 <span class="help" data-tip="Pescoço girado para um lado (rotação). Ex.: virar a cabeça para conferir a esteira ao lado.">?</span></label>
+        <label><input type="checkbox" data-adj="neckSide"> inclinação lateral +1 <span class="help" data-tip="Cabeça pendendo para o ombro (orelha em direção ao ombro), sem girar.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Tronco <span class="help" data-tip="Inclinação das costas à frente. Ereto = +1; até 20° = +2; entre 20° e 60° = +3; acima de 60° (bem curvado) = +4. Ex.: pegar algo no chão sem dobrar o joelho = +4.">?</span></label>
+      <div class="opts" data-seg="trunk">
+        <button data-v="1">ereto 0° (+1)</button>
+        <button data-v="2">0–20° (+2)</button>
+        <button data-v="3">20–60° (+3)</button>
+        <button data-v="4">&gt;60° (+4)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="trunkTw"> torção +1 <span class="help" data-tip="Tronco girado: ombros e quadril em planos diferentes. Ex.: pegar de um lado e depositar no outro sem mover os pés.">?</span></label>
+        <label><input type="checkbox" data-adj="trunkSide"> inclinação lateral +1 <span class="help" data-tip="Tronco pendendo para o lado (e não para a frente).">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Pernas <span class="help" data-tip="Base de apoio. Peso nas duas pernas, base estável = +1. Peso numa perna só, base instável ou agachado = +2.">?</span></label>
+      <div class="opts" data-seg="legs">
+        <button data-v="1">bilateral / estável (+1)</button>
+        <button data-v="2">unilateral / instável (+2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="knee1"> joelho 30–60° +1 <span class="help" data-tip="Um ou ambos os joelhos flexionados entre 30° e 60° (meio-agachado).">?</span></label>
+        <label><input type="checkbox" data-adj="knee2"> joelho &gt;60° +2 <span class="help" data-tip="Joelho(s) muito flexionado(s), acima de 60° (agachamento profundo).">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Carga / força <span class="help" data-tip="Peso manuseado no momento da postura avaliada. Menos de 5 kg = 0; entre 5 e 10 kg = +1; acima de 10 kg = +2.">?</span></label>
+      <div class="opts" data-seg="load">
+        <button data-v="0">&lt; 5 kg (0)</button>
+        <button data-v="1">5–10 kg (+1)</button>
+        <button data-v="2">&gt; 10 kg (+2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="shock"> choque / aplicação rápida +1 <span class="help" data-tip="Força aplicada de forma brusca/súbita, não gradual. Ex.: um puxão para soltar a peça.">?</span></label>
+      </div>
+    </div>
+
+    <div class="partial"><span>Pescoço</span><b id="pNeck">—</b></div>
+    <div class="partial"><span>Tronco</span><b id="pTrunk">—</b></div>
+    <div class="partial"><span>Pernas</span><b id="pLegs">—</b></div>
+    <div class="partial"><span>Escore postural A (Tabela A)</span><b id="pPostA">—</b></div>
+    <div class="partial"><span>+ Carga</span><b id="pLoad">—</b></div>
+    <div class="partial"><span><b>Escore A</b></span><b id="pScoreA">—</b></div>
+  </div>
+
+  <!-- GRUPO B -->
+  <div class="card">
+    <div class="grp">Grupo B · Braço, Antebraço e Punho</div>
+
+    <div class="q">
+      <label>Braço (superior) <span class="help" data-tip="Ângulo do braço (ombro ao cotovelo) em relação ao tronco. Colado ao corpo (cerca de ±20°) = +1; até 45° à frente = +2; entre 45° e 90° = +3; acima de 90° (braço no alto) = +4.">?</span></label>
+      <div class="opts" data-seg="upper">
+        <button data-v="1">20°ext–20°flex (+1)</button>
+        <button data-v="2">&gt;20°ext ou 20–45° (+2)</button>
+        <button data-v="3">45–90° (+3)</button>
+        <button data-v="4">&gt;90° (+4)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="shoulder"> ombro elevado +1 <span class="help" data-tip="Ombro levantado/encolhido (tensão no trapézio). Ex.: prensar o telefone no ombro.">?</span></label>
+        <label><input type="checkbox" data-adj="abduct"> abduzido +1 <span class="help" data-tip="Braço afastado para o lado do corpo (cotovelo apontando para fora).">?</span></label>
+        <label><input type="checkbox" data-adj="support"> apoiado / inclinado −1 <span class="help" data-tip="Braço apoiado numa bancada/suporte, ou peso do corpo apoiado — alivia o esforço, por isso subtrai 1.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Antebraço (inferior) <span class="help" data-tip="Ângulo do cotovelo. Entre 60° e 100° (faixa de conforto) = +1. Muito fechado (menos de 60°) ou muito estendido (mais de 100°) = +2.">?</span></label>
+      <div class="opts" data-seg="lower">
+        <button data-v="1">60–100° (+1)</button>
+        <button data-v="2">&lt;60° ou &gt;100° (+2)</button>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Punho <span class="help" data-tip="Flexão ou extensão do punho. Quase reto, até 15° = +1; bem dobrado, acima de 15° = +2.">?</span></label>
+      <div class="opts" data-seg="wrist">
+        <button data-v="1">0–15° (+1)</button>
+        <button data-v="2">&gt;15° (+2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="wristDev"> desvio / torção +1 <span class="help" data-tip="Punho desviado para o lado (em direção ao polegar ou ao mínimo) OU girado (torção do antebraço).">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Pega (coupling) <span class="help" data-tip="Qualidade da pega na carga ou ferramenta. Boa (alça firme, pega de força) = 0; regular (aceitável mas não ideal) = +1; ruim (difícil segurar) = +2; inaceitável (sem pega segura, perigosa) = +3.">?</span></label>
+      <div class="opts" data-seg="coupling">
+        <button data-v="0">boa (0)</button>
+        <button data-v="1">regular (+1)</button>
+        <button data-v="2">ruim (+2)</button>
+        <button data-v="3">inaceitável (+3)</button>
+      </div>
+    </div>
+
+    <div class="partial"><span>Braço</span><b id="pUpper">—</b></div>
+    <div class="partial"><span>Antebraço</span><b id="pLower">—</b></div>
+    <div class="partial"><span>Punho</span><b id="pWrist">—</b></div>
+    <div class="partial"><span>Escore postural B (Tabela B)</span><b id="pPostB">—</b></div>
+    <div class="partial"><span>+ Pega</span><b id="pCoup">—</b></div>
+    <div class="partial"><span><b>Escore B</b></span><b id="pScoreB">—</b></div>
+  </div>
+
+  <!-- ATIVIDADE -->
+  <div class="card">
+    <div class="grp">Escore de Atividade</div>
+    <div class="adj" style="flex-direction:column;align-items:stretch">
+      <label><input type="checkbox" data-adj="actStatic"> 1+ segmentos mantidos estáticos por &gt; 1 min (+1) <span class="help" data-tip="Algum segmento fica parado na mesma posição por mais de 1 minuto (postura mantida). Ex.: segurar a peça enquanto solda.">?</span></label>
+      <label><input type="checkbox" data-adj="actRep"> ações repetidas de pequena amplitude (&gt; 4×/min) (+1) <span class="help" data-tip="Ações pequenas repetidas mais de 4 vezes por minuto. Ex.: apertar parafusos em sequência.">?</span></label>
+      <label><input type="checkbox" data-adj="actRapid"> mudanças rápidas/amplas de postura ou base instável (+1) <span class="help" data-tip="Mudanças bruscas e amplas de postura, OU base de apoio instável (piso irregular, em cima de estrado).">?</span></label>
+    </div>
+    <div class="partial" style="margin-top:8px"><span>Tabela C (A × B)</span><b id="pTableC">—</b></div>
+    <div class="partial"><span>+ Atividade</span><b id="pAct">—</b></div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card">
+    <div id="result" class="result" style="background:#8892a0">
+      <div class="rt">Escore REBA final</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rRisk">Preencha os campos acima</div>
+      <div class="rie" id="rIE" style="display:none"></div>
+    </div>
+    
+<!-- ITEM 6 OS — dupla decisão de severidade (Quadro 9 Rev01) -->
+<div id="q9box" style="border:1.5px solid var(--linha,#ccd);border-radius:12px;padding:12px;margin:10px 0;background:#fbfcfe">
+  <div style="font-weight:800;font-size:13px;margin-bottom:8px">Severidade do registro — Quadro 9 (obrigatório para salvar no GHE)</div>
+  <label style="font-size:12px;font-weight:700;display:block">Segmento corporal dominante</label>
+  <select id="q9seg" onchange="q9ui()" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--linha,#ccd);border-radius:8px;font-size:13px;margin:4px 0 8px">
+    <option value="">— selecione —</option>
+    <option value="tronco">Tronco / coluna</option>
+    <option value="mmss">MMSS (membros superiores)</option>
+    <option value="mmii">MMII (membros inferiores)</option>
+  </select>
+  <div id="q9natbox" style="display:none">
+    <label style="font-size:12px;font-weight:700;display:block">Natureza da exposição (tronco/coluna)</label>
+    <select id="q9nat" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--linha,#ccd);border-radius:8px;font-size:13px;margin:4px 0 8px">
+      <option value="">— selecione —</option>
+      <option value="carga">Com manuseio de carga ou vibração de corpo inteiro / exposição combinada → S = 5</option>
+      <option value="postural">Exclusivamente postural → S = 4</option>
+    </select>
+  </div>
+  <label style="font-size:12px;font-weight:700;display:block">Justificativa da decisão (mín. 30 caracteres — sai impressa no inventário)</label>
+  <textarea id="q9just" rows="2" placeholder="Ex.: flexão de tronco com saco de 25 kg na pega ao solo — exposição combinada postura + carga…" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--linha,#ccd);border-radius:8px;font-size:13px;margin-top:4px"></textarea>
+</div>
+<script>
+function q9ui(){ document.getElementById('q9natbox').style.display=(document.getElementById('q9seg').value==='tronco')?'block':'none'; }
+function q9coleta(){
+  const seg=document.getElementById('q9seg').value;
+  const nat=document.getElementById('q9nat')?document.getElementById('q9nat').value:'';
+  const just=(document.getElementById('q9just').value||'').trim();
+  if(!seg){ alert('Quadro 9: selecione o segmento corporal dominante.'); return null; }
+  if(seg==='tronco'&&!nat){ alert('Quadro 9: para tronco/coluna, informe a natureza da exposição (com carga → S 5 · exclusivamente postural → S 4).'); return null; }
+  if(just.length<30){ alert('Quadro 9: a justificativa da decisão é obrigatória (mínimo 30 caracteres) e sai impressa no inventário.'); return null; }
+  const S = seg==='tronco' ? (nat==='carga'?5:4) : 4;
+  const rot = seg==='tronco' ? 'tronco/coluna' : (seg==='mmss'?'MMSS':'MMII');
+  return {segDom:rot, segKey:seg, segNat:(seg==='tronco'?nat:''), segS:S, segJust:just};
+}
+</script>
+<button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    Método REBA (Hignett &amp; McAtamney, 2000). Ferramenta de apoio — o escore depende da correta leitura angular no pior momento representativo do ciclo.<br>
+    ErgoCampo — a conversão em IE e a classificação de risco seguem a metodologia do usuário.
+  </div>
+</div>
+
+<script>
+// ---------- Tabelas oficiais do método ----------
+// Tabela A [pescoço-1][tronco-1][pernas-1]
+const TA=[
+ [[1,2,3,4],[2,3,4,5],[2,4,5,6],[3,5,6,7],[4,6,7,8]],
+ [[1,2,3,4],[3,4,5,6],[4,5,6,7],[5,6,7,8],[6,7,8,9]],
+ [[3,3,5,6],[4,5,6,7],[5,6,7,8],[6,7,8,9],[7,8,9,9]]
+];
+// Tabela B [braço-1][antebraço-1][punho-1]
+const TB=[
+ [[1,2,2],[1,2,3]],
+ [[1,2,3],[2,3,4]],
+ [[3,4,5],[4,5,5]],
+ [[4,5,5],[5,6,7]],
+ [[6,7,8],[7,8,8]],
+ [[7,8,8],[8,9,9]]
+];
+// Tabela C [A-1][B-1]
+const TC=[
+ [1,1,1,2,3,3,4,5,6,7,7,7],
+ [1,2,2,3,4,4,5,6,6,7,7,8],
+ [2,3,3,3,4,5,6,7,7,8,8,8],
+ [3,4,4,4,5,6,7,8,8,9,9,9],
+ [4,4,4,5,6,7,8,8,9,9,9,9],
+ [6,6,6,7,8,8,9,9,10,10,10,10],
+ [7,7,7,8,9,9,9,10,10,11,11,11],
+ [8,8,8,9,10,10,10,10,10,11,11,11],
+ [9,9,9,10,10,10,11,11,11,12,12,12],
+ [10,10,10,11,11,11,11,12,12,12,12,12],
+ [11,11,11,11,12,12,12,12,12,12,12,12],
+ [12,12,12,12,12,12,12,12,12,12,12,12]
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+const S={neck:null,trunk:null,legs:null,load:null,upper:null,lower:null,wrist:null,coupling:null};
+const A={};  // ajustes (checkboxes)
+let R=null;  // resultado
+
+// tooltips de ajuda: hover no desktop, toque no celular
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||'';
+  hp.textContent='?';
+  const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    const aberto=hp.classList.contains('show');
+    document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));
+    if(!aberto) hp.classList.add('show');
+  });
+});
+document.addEventListener('click',()=>{ document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show')); });
+
+// seleção de opção
+document.querySelectorAll('.opts').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      S[g.dataset.seg]=parseInt(b.dataset.v);
+      recalc();
+    });
+  });
+});
+document.querySelectorAll('input[data-adj]').forEach(c=>{
+  c.addEventListener('change',()=>{ A[c.dataset.adj]=c.checked; recalc(); });
+});
+
+function recalc(){
+  const set=(id,v)=>document.getElementById(id).textContent=(v==null?'—':v);
+  // precisa das seleções base
+  const baseOK = ['neck','trunk','legs','load','upper','lower','wrist','coupling'].every(k=>S[k]!=null);
+  // --- Grupo A ---
+  let neck=null,trunk=null,legs=null,postA=null,scoreA=null;
+  if(S.neck!=null){ neck=clamp(S.neck+(A.neckTw?1:0)+(A.neckSide?1:0),1,3); }
+  if(S.trunk!=null){ trunk=clamp(S.trunk+(A.trunkTw?1:0)+(A.trunkSide?1:0),1,5); }
+  if(S.legs!=null){ legs=clamp(S.legs+(A.knee1?1:0)+(A.knee2?2:0),1,4); }
+  set('pNeck',neck); set('pTrunk',trunk); set('pLegs',legs);
+  if(neck&&trunk&&legs){ postA=TA[neck-1][trunk-1][legs-1]; }
+  set('pPostA',postA);
+  set('pLoad', S.load==null?null:('+'+(S.load+(A.shock?1:0))));
+  if(postA!=null && S.load!=null){ scoreA=clamp(postA+S.load+(A.shock?1:0),1,12); }
+  set('pScoreA',scoreA);
+  // --- Grupo B ---
+  let upper=null,lower=null,wrist=null,postB=null,scoreB=null;
+  if(S.upper!=null){ upper=clamp(S.upper+(A.shoulder?1:0)+(A.abduct?1:0)-(A.support?1:0),1,6); }
+  if(S.lower!=null){ lower=clamp(S.lower,1,2); }
+  if(S.wrist!=null){ wrist=clamp(S.wrist+(A.wristDev?1:0),1,3); }
+  set('pUpper',upper); set('pLower',lower); set('pWrist',wrist);
+  if(upper&&lower&&wrist){ postB=TB[upper-1][lower-1][wrist-1]; }
+  set('pPostB',postB);
+  set('pCoup', S.coupling==null?null:('+'+S.coupling));
+  if(postB!=null && S.coupling!=null){ scoreB=clamp(postB+S.coupling,1,12); }
+  set('pScoreB',scoreB);
+  // --- Tabela C + atividade ---
+  let tableC=null, act=(A.actStatic?1:0)+(A.actRep?1:0)+(A.actRapid?1:0), reba=null;
+  if(scoreA!=null && scoreB!=null){ tableC=TC[scoreA-1][scoreB-1]; reba=tableC+act; }
+  set('pTableC',tableC);
+  set('pAct','+'+act);
+  // --- resultado ---
+  const el=document.getElementById('result');
+  const rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe');
+  if(reba==null){
+    document.getElementById('rScore').textContent='—';
+    document.getElementById('rRisk').textContent='Preencha os campos acima';
+    el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return;
+  }
+  let risco,cor,ie;
+  if(reba===1){risco='Risco desprezível';cor='#0f7a4d';ie=1;}
+  else if(reba<=3){risco='Risco baixo — mudança pode ser necessária';cor='#4b9f43';ie=2;}
+  else if(reba<=7){risco='Risco médio — investigar e mudar em breve';cor='#e0a800';ie=3;}
+  else if(reba<=10){risco='Risco alto — investigar e implementar mudança';cor='#e8720c';ie=4;}
+  else {risco='Risco muito alto — implementar mudança já';cor='#b4232a';ie=5;}
+  document.getElementById('rScore').textContent=reba;
+  document.getElementById('rRisk').textContent=risco;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: escore '+reba+' → IE '+ie+' (Quadro 8)';
+  rIE.style.display='inline-block';
+  R={tarefa:'',reba,risco,ie,scoreA,scoreB,tableC,act,neck,trunk,legs,upper,lower,wrist};
+  // botão salvar no GHE só se houver contexto
+  btn.style.display = (window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  if(!R){ alert('Preencha a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  const bnUp=(brand.nome||'ERGOCAMPO').toUpperCase();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(bnUp,M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo REBA — Postura de Corpo Inteiro',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Rapid Entire Body Assessment · Hignett & McAtamney (2000)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Tarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+16,y); y+=9;
+  function bloco(tit){doc.setFillColor(22,35,58);doc.rect(M,y,W-2*M,7,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(tit,M+2,y+4.8);y+=11;doc.setTextColor(30,40,53);}
+  function lin(a,b){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(a,M+2,y);doc.setFont('helvetica','bold');doc.text(String(b),W-M-2,y,{align:'right'});y+=5.6;}
+  bloco('Grupo A — pescoço, tronco, pernas');
+  lin('Pescoço / Tronco / Pernas',R.neck+' / '+R.trunk+' / '+R.legs);
+  lin('Escore A (com carga)',R.scoreA);
+  bloco('Grupo B — braço, antebraço, punho');
+  lin('Braço / Antebraço / Punho',R.upper+' / '+R.lower+' / '+R.wrist);
+  lin('Escore B (com pega)',R.scoreB);
+  bloco('Resultado');
+  lin('Tabela C (A × B)',R.tableC);
+  lin('Escore de atividade','+'+R.act);
+  const c=[[15,122,68],[75,159,67],[224,168,0],[232,114,12],[180,35,42]][R.ie-1];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,16,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('REBA '+R.reba,M+6,y+11);
+  doc.setFontSize(9.5);doc.text(R.risco,W-M-6,y+7,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text('Conversão VOASEG: IE '+R.ie+' (Quadro 8)',W-M-6,y+12,{align:'right'});
+  y+=22;
+  doc.setDrawColor(120);doc.setFontSize(7);doc.setTextColor(150);
+  doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo REBA · a classificação de risco (IE×FeC→NRO→PC) segue a metodologia do usuário',W/2,290,{align:'center'});
+  doc.save('reba_'+tarefa.replace(/[^\w]/g,'_').slice(0,30)+'.pdf');
+}
+
+// ---------- integração ec-core ----------
+window.ecSalvarNoGhe=function(){
+  const q9=q9coleta(); if(!q9) return;   // ITEM 6 OS — sem os 3 campos não salva
+  window.__q9=q9;
+  if(!R){ alert('Preencha a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'reba',{ segDom:__q9.segDom, segKeyQ9:__q9.segKey, segNat:__q9.segNat, segS:__q9.segS, segJust:__q9.segJust,
+    tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.reba, risco:R.risco, ie:R.ie, scoreA:R.scoreA, scoreB:R.scoreB, veredito:'REBA '+R.reba+' · IE '+R.ie
+  });
+  EC.salvouEVoltar('Avaliação REBA salva no GHE.','Avaliar outra tarefa/postura');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar REBA no GHE'); }
+  const ctx = EC.ctxId&&EC.ctxId();
+  if(ctx){
+    const g=EC.findGhe?EC.findGhe(ctx):null;
+    const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>. Ao salvar, o resultado vai para a ficha deste GHE.</div>';
+  }
+})();
+
+/* ===== Seleção por imagem (estilo Ergonizar) =====
+   Procura img/reba/<segmento><valor>.webp para cada opção.
+   A imagem só entra se existir — sem ela, o botão segue em texto. */
+(function(){
+  document.querySelectorAll('.opts').forEach(function(o){
+    var seg=o.dataset.seg; if(!seg) return;
+    o.querySelectorAll('button[data-v]').forEach(function(b){
+      var im=new Image();
+      im.src='img/reba/'+seg+b.dataset.v+'.webp';
+      im.alt=''; im.loading='lazy';
+      im.onload=function(){ b.classList.add('comimg'); b.insertBefore(im,b.firstChild); };
+    });
+  });
+})();
+</script>
+</body>
+</html>

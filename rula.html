@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · RULA — Membros Superiores</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);font-weight:700;margin:2px 0 10px;border-left:3px solid var(--ouro);padding-left:8px}
+  .q{margin-bottom:12px}
+  .q>label{display:block;font-size:13.5px;font-weight:600;color:var(--texto);margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{flex:1 1 auto;min-width:70px;padding:9px 8px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:12.5px;font-family:inherit;color:var(--tinta2);cursor:pointer;line-height:1.25}
+  .opts button.on{background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600}
+  .adj{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .adj label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--suave);background:var(--papel);border:1px solid var(--linha);border-radius:20px;padding:5px 10px;cursor:pointer}
+  .adj input{accent-color:var(--tinta)}
+  .campo{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;margin-top:4px}
+  .sub{font-size:12px;color:var(--suave);margin-top:5px}
+  .partial{display:flex;justify-content:space-between;font-size:12.5px;color:var(--suave);padding:3px 0;border-top:1px dashed var(--linha)}
+  .partial b{color:var(--tinta)}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px}
+  .result .rt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+  .result .rn{font-size:15px;font-weight:700}
+  .result .rie{font-size:12.5px;margin-top:8px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .btn:active{opacity:.9}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:5px;position:relative;vertical-align:middle;flex:0 0 auto;user-select:none}
+  .help .tip{display:none;position:absolute;left:50%;top:150%;transform:translateX(-50%);width:230px;max-width:74vw;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:90;text-align:left;white-space:normal}
+  .help .tip::before{content:'';position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#0f1a2e;border-top:0}
+  .help:hover .tip,.help.show .tip{display:block}
+
+  .opts button{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .opts button img{width:100%;max-width:110px;border-radius:8px;display:block;background:#fff}
+  .opts button.comimg{padding:8px 8px 10px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/rula.webp" data-alt="rula.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>RULA — Rapid Upper Limb Assessment</h1>
+  <p>Membros superiores, pescoço e tronco · trabalho estático / de bancada · gera laudo em PDF</p><a href="img/prancha.webp" target="_blank" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#7fd4a6;text-decoration:none;border:1px solid rgba(127,212,166,.4);padding:4px 10px;border-radius:20px">📐 Prancha angular VOASEG</a></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+
+  <div class="card">
+    <label style="font-size:12px;font-weight:600;color:var(--tinta2)">Tarefa / posto avaliado</label>
+    <input id="tarefa" class="campo" placeholder="Ex.: Montagem fina na bancada — punho em desvio">
+    <div class="sub">Avalie o <b>pior momento representativo</b> do ciclo. No RULA avalia-se <b>um lado por vez</b> (direito ou esquerdo).</div>
+  </div>
+
+  <!-- GRUPO A -->
+  <div class="card">
+    <div class="grp">Grupo A · Braço, Antebraço e Punho</div>
+
+    <div class="q">
+      <label>Braço (superior) <span class="help" data-tip="Ângulo do braço (ombro ao cotovelo) em relação ao tronco. ±20° = +1; >20° em extensão ou 20–45° à frente = +2; 45–90° = +3; acima de 90° (braço no alto) = +4.">?</span></label>
+      <div class="opts" data-seg="upper">
+        <button data-v="1">±20° (+1)</button>
+        <button data-v="2">&gt;20°ext ou 20–45° (+2)</button>
+        <button data-v="3">45–90° (+3)</button>
+        <button data-v="4">&gt;90° (+4)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="shoulder"> ombro elevado +1 <span class="help" data-tip="Ombro levantado/encolhido (tensão no trapézio).">?</span></label>
+        <label><input type="checkbox" data-adj="abduct"> abduzido +1 <span class="help" data-tip="Braço afastado para o lado do corpo (cotovelo apontando para fora).">?</span></label>
+        <label><input type="checkbox" data-adj="support"> apoiado/inclinado −1 <span class="help" data-tip="Braço apoiado em bancada/suporte ou peso do corpo apoiado — alivia o esforço.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Antebraço (inferior) <span class="help" data-tip="Ângulo do cotovelo. Entre 60° e 100° = +1. Menos de 60° ou mais de 100° = +2.">?</span></label>
+      <div class="opts" data-seg="lower">
+        <button data-v="1">60–100° (+1)</button>
+        <button data-v="2">&lt;60° ou &gt;100° (+2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="lowerMid"> cruza a linha média / fora do corpo +1 <span class="help" data-tip="Antebraço trabalhando atravessado na frente do corpo ou aberto para fora da lateral.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Punho <span class="help" data-tip="Flexão/extensão do punho. Neutro 0° = +1; até 15° = +2; acima de 15° = +3.">?</span></label>
+      <div class="opts" data-seg="wrist">
+        <button data-v="1">neutro 0° (+1)</button>
+        <button data-v="2">0–15° (+2)</button>
+        <button data-v="3">&gt;15° (+3)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="wristDev"> desvio lateral (do eixo) +1 <span class="help" data-tip="Punho desviado para o lado do polegar ou do mínimo (desvio radial/ulnar).">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Giro do punho (pronação/supinação) <span class="help" data-tip="Rotação do antebraço/punho (girar a palma). Na metade da amplitude = +1; próximo do fim da amplitude = +2.">?</span></label>
+      <div class="opts" data-seg="twist">
+        <button data-v="1">meio da amplitude (+1)</button>
+        <button data-v="2">fim da amplitude (+2)</button>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Uso muscular (A) <span class="help" data-tip="Marque se a postura do braço/punho é mantida estática por mais de 1 min, OU se a ação se repete mais de 4×/min.">?</span></label>
+      <div class="adj"><label><input type="checkbox" data-adj="muscleA"> estático &gt;1 min ou repetido &gt;4×/min (+1)</label></div>
+    </div>
+
+    <div class="q">
+      <label>Carga / força (A) <span class="help" data-tip="Carga no braço/mão. <2 kg intermitente = 0; 2–10 kg intermitente = +1; 2–10 kg estático/repetido = +2; >10 kg ou golpes/choque = +3.">?</span></label>
+      <div class="opts" data-seg="loadA">
+        <button data-v="0">&lt;2 kg interm. (0)</button>
+        <button data-v="1">2–10 kg interm. (+1)</button>
+        <button data-v="2">2–10 kg estático/rep. (+2)</button>
+        <button data-v="3">&gt;10 kg / choque (+3)</button>
+      </div>
+    </div>
+
+    <div class="partial"><span>Braço / Antebraço / Punho / Giro</span><b id="pA">—</b></div>
+    <div class="partial"><span>Postura A (Tabela A)</span><b id="pPostA">—</b></div>
+    <div class="partial"><span><b>Escore Punho/Braço</b> (+ músculo + carga)</span><b id="pScoreA">—</b></div>
+  </div>
+
+  <!-- GRUPO B -->
+  <div class="card">
+    <div class="grp">Grupo B · Pescoço, Tronco e Pernas</div>
+
+    <div class="q">
+      <label>Pescoço <span class="help" data-tip="Flexão do pescoço. 0–10° = +1; 10–20° = +2; acima de 20° = +3; em extensão (olhando pra cima) = +4.">?</span></label>
+      <div class="opts" data-seg="neck">
+        <button data-v="1">0–10° (+1)</button>
+        <button data-v="2">10–20° (+2)</button>
+        <button data-v="3">&gt;20° (+3)</button>
+        <button data-v="4">em extensão (+4)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="neckTw"> torção +1 <span class="help" data-tip="Pescoço girado para um lado (rotação).">?</span></label>
+        <label><input type="checkbox" data-adj="neckSide"> inclinação lateral +1 <span class="help" data-tip="Cabeça pendendo para o ombro.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Tronco <span class="help" data-tip="Inclinação do tronco à frente (sentado/em pé). Ereto e bem apoiado = +1; 0–20° = +2; 20–60° = +3; acima de 60° = +4.">?</span></label>
+      <div class="opts" data-seg="trunk">
+        <button data-v="1">ereto apoiado (+1)</button>
+        <button data-v="2">0–20° (+2)</button>
+        <button data-v="3">20–60° (+3)</button>
+        <button data-v="4">&gt;60° (+4)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="trunkTw"> torção +1 <span class="help" data-tip="Tronco girado (ombros e quadril em planos diferentes).">?</span></label>
+        <label><input type="checkbox" data-adj="trunkSide"> inclinação lateral +1 <span class="help" data-tip="Tronco pendendo para o lado.">?</span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Pernas <span class="help" data-tip="Apoio das pernas e pés. Bem apoiados e equilibrados = +1. Mal apoiados / peso desigual = +2.">?</span></label>
+      <div class="opts" data-seg="legs">
+        <button data-v="1">apoiadas / equilibradas (+1)</button>
+        <button data-v="2">mal apoiadas (+2)</button>
+      </div>
+    </div>
+
+    <div class="q">
+      <label>Uso muscular (B) <span class="help" data-tip="Marque se a postura de pescoço/tronco é mantida estática por mais de 1 min, OU repetida mais de 4×/min.">?</span></label>
+      <div class="adj"><label><input type="checkbox" data-adj="muscleB"> estático &gt;1 min ou repetido &gt;4×/min (+1)</label></div>
+    </div>
+
+    <div class="q">
+      <label>Carga / força (B) <span class="help" data-tip="Mesma escala do Grupo A, aplicada à demanda de pescoço/tronco. <2 kg = 0; 2–10 kg interm. = +1; 2–10 kg estático/rep. = +2; >10 kg/choque = +3.">?</span></label>
+      <div class="opts" data-seg="loadB">
+        <button data-v="0">&lt;2 kg interm. (0)</button>
+        <button data-v="1">2–10 kg interm. (+1)</button>
+        <button data-v="2">2–10 kg estático/rep. (+2)</button>
+        <button data-v="3">&gt;10 kg / choque (+3)</button>
+      </div>
+    </div>
+
+    <div class="partial"><span>Pescoço / Tronco / Pernas</span><b id="pB">—</b></div>
+    <div class="partial"><span>Postura B (Tabela B)</span><b id="pPostB">—</b></div>
+    <div class="partial"><span><b>Escore Pescoço/Tronco</b> (+ músculo + carga)</span><b id="pScoreB">—</b></div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card">
+    <div class="partial"><span>Tabela C (Punho/Braço × Pescoço/Tronco)</span><b id="pTableC">—</b></div>
+    <div id="result" class="result" style="background:#8892a0;margin-top:8px">
+      <div class="rt">Escore RULA final</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rRisk">Preencha os campos acima</div>
+      <div class="rie" id="rIE" style="display:none"></div>
+    </div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    Método RULA (McAtamney &amp; Corlett, 1993). Ferramenta de apoio — o escore depende da correta leitura angular no pior momento representativo do ciclo.<br>
+    ErgoCampo — a conversão em IE e a classificação de risco seguem a metodologia do usuário.
+  </div>
+</div>
+
+<script>
+// ---------- Tabelas oficiais ----------
+// A [braço-1][antebraço-1][punho-1][giro-1]
+const TA=[
+ [[[1,2],[2,2],[2,3],[3,3]],[[2,2],[2,2],[3,3],[3,3]],[[2,3],[3,3],[3,3],[4,4]]],
+ [[[2,3],[3,3],[3,4],[4,4]],[[3,3],[3,3],[3,4],[4,4]],[[3,4],[4,4],[4,4],[5,5]]],
+ [[[3,3],[4,4],[4,4],[5,5]],[[3,4],[4,4],[4,4],[5,5]],[[4,4],[4,4],[4,5],[5,5]]],
+ [[[4,4],[4,4],[4,5],[5,5]],[[4,4],[4,4],[4,5],[5,5]],[[4,4],[4,5],[5,5],[6,6]]],
+ [[[5,5],[5,5],[5,6],[6,7]],[[5,6],[6,6],[6,7],[7,7]],[[6,6],[6,7],[7,7],[7,8]]],
+ [[[7,7],[7,7],[7,8],[8,9]],[[8,8],[8,8],[8,9],[9,9]],[[9,9],[9,9],[9,9],[9,9]]]
+];
+// B [pescoço-1][tronco-1][pernas-1]
+const TB=[
+ [[1,3],[2,3],[3,4],[5,5],[6,6],[7,7]],
+ [[2,3],[2,3],[4,5],[5,5],[6,7],[7,7]],
+ [[3,3],[3,4],[4,5],[6,6],[6,7],[7,7]],
+ [[5,5],[5,6],[6,7],[7,7],[7,7],[8,8]],
+ [[7,7],[7,7],[7,8],[8,8],[8,8],[8,8]],
+ [[8,8],[8,8],[8,9],[9,9],[9,9],[9,9]]
+];
+// C [punhoBraço-1][pescoçoTronco-1(col máx 7+)]
+const TC=[
+ [1,2,3,3,4,5,5],
+ [2,2,3,4,4,5,5],
+ [3,3,3,4,4,5,6],
+ [3,3,3,4,5,6,6],
+ [4,4,4,5,6,7,7],
+ [4,4,5,6,6,7,7],
+ [5,5,6,6,7,7,7],
+ [5,5,6,7,7,7,7]
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const S={upper:null,lower:null,wrist:null,twist:null,loadA:null,neck:null,trunk:null,legs:null,loadB:null};
+const A={}; let R=null;
+
+// tooltips
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||''; hp.textContent='?';
+  const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    const ab=hp.classList.contains('show');
+    document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));
+    if(!ab) hp.classList.add('show'); });
+});
+document.addEventListener('click',()=>{document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));});
+
+document.querySelectorAll('.opts').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{ g.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+      S[g.dataset.seg]=parseInt(b.dataset.v); recalc(); });
+  });
+});
+document.querySelectorAll('input[data-adj]').forEach(c=>{ c.addEventListener('change',()=>{A[c.dataset.adj]=c.checked;recalc();}); });
+
+function recalc(){
+  const set=(id,v)=>document.getElementById(id).textContent=(v==null?'—':v);
+  // Grupo A
+  let upper=null,lower=null,wrist=null,twist=null,postA=null,scoreA=null;
+  if(S.upper!=null) upper=clamp(S.upper+(A.shoulder?1:0)+(A.abduct?1:0)-(A.support?1:0),1,6);
+  if(S.lower!=null) lower=clamp(S.lower+(A.lowerMid?1:0),1,3);
+  if(S.wrist!=null) wrist=clamp(S.wrist+(A.wristDev?1:0),1,4);
+  if(S.twist!=null) twist=clamp(S.twist,1,2);
+  set('pA',(upper||'–')+' / '+(lower||'–')+' / '+(wrist||'–')+' / '+(twist||'–'));
+  if(upper&&lower&&wrist&&twist){ postA=TA[upper-1][lower-1][wrist-1][twist-1]; }
+  set('pPostA',postA);
+  if(postA!=null && S.loadA!=null){ scoreA=clamp(postA+(A.muscleA?1:0)+S.loadA,1,8); }
+  set('pScoreA',scoreA);
+  // Grupo B
+  let neck=null,trunk=null,legs=null,postB=null,scoreB=null;
+  if(S.neck!=null) neck=clamp(S.neck+(A.neckTw?1:0)+(A.neckSide?1:0),1,6);
+  if(S.trunk!=null) trunk=clamp(S.trunk+(A.trunkTw?1:0)+(A.trunkSide?1:0),1,6);
+  if(S.legs!=null) legs=clamp(S.legs,1,2);
+  set('pB',(neck||'–')+' / '+(trunk||'–')+' / '+(legs||'–'));
+  if(neck&&trunk&&legs){ postB=TB[neck-1][trunk-1][legs-1]; }
+  set('pPostB',postB);
+  if(postB!=null && S.loadB!=null){ scoreB=clamp(postB+(A.muscleB?1:0)+S.loadB,1,8); }
+  set('pScoreB',scoreB);
+  // Tabela C
+  let tableC=null;
+  if(scoreA!=null && scoreB!=null){ tableC=TC[scoreA-1][Math.min(scoreB,7)-1]; }
+  set('pTableC',tableC);
+  // resultado
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe');
+  if(tableC==null){ document.getElementById('rScore').textContent='—'; document.getElementById('rRisk').textContent='Preencha os campos acima';
+    el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return; }
+  let risco,cor,ie;
+  if(tableC<=2){risco='Postura aceitável';cor='#0f7a4d';ie=1;}
+  else if(tableC<=4){risco='Investigar — mudança pode ser necessária';cor='#e0a800';ie=3;} /* Quadro 8 Rev01: RULA 3–4 → IE 3 (conservador) */
+  else if(tableC<=6){risco='Investigar e mudar em breve';cor='#e8720c';ie=4;}
+  else {risco='Investigar e mudar imediatamente';cor='#b4232a';ie=5;}
+  document.getElementById('rScore').textContent=tableC;
+  document.getElementById('rRisk').textContent=risco;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: escore '+tableC+' → IE '+ie+' (Quadro 8)';
+  rIE.style.display='inline-block';
+  R={reba:tableC,risco,ie,scoreA,scoreB,tableC};
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  if(!R){ alert('Preencha a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo RULA — Membros Superiores',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Rapid Upper Limb Assessment · McAtamney & Corlett (1993)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Tarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+16,y); y+=9;
+  function lin(a,b){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(a,M+2,y);doc.setFont('helvetica','bold');doc.text(String(b),W-M-2,y,{align:'right'});y+=5.8;}
+  lin('Escore Punho/Braço (Grupo A)',R.scoreA);
+  lin('Escore Pescoço/Tronco (Grupo B)',R.scoreB);
+  lin('Tabela C',R.tableC);
+  y+=2;
+  const c=[[15,122,68],[224,168,0],[224,168,0],[232,114,12],[180,35,42]][R.ie-1];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,16,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('RULA '+R.tableC,M+6,y+11);
+  doc.setFontSize(9.5);doc.text(R.risco,W-M-6,y+7,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text('Conversão VOASEG: IE '+R.ie+' (Quadro 8)',W-M-6,y+12,{align:'right'});
+  y+=22;
+  doc.setFontSize(7);doc.setTextColor(150);
+  doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo RULA · a classificação de risco (IE×FeC→NRO→PC) segue a metodologia do usuário',W/2,290,{align:'center'});
+  doc.save('rula_'+tarefa.replace(/[^\w]/g,'_').slice(0,30)+'.pdf');
+}
+
+// ---------- ec-core ----------
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Preencha a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'rula',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.tableC, risco:R.risco, ie:R.ie, veredito:'RULA '+R.tableC+' · IE '+R.ie });
+  EC.salvouEVoltar('Avaliação RULA salva no GHE.','Avaliar outra tarefa/postura');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar RULA no GHE'); }
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+
+/* ===== Seleção por imagem (estilo Ergonizar) =====
+   Procura img/rula/<segmento><valor>.webp para cada opção.
+   A imagem só entra se existir — sem ela, o botão segue em texto. */
+(function(){
+  document.querySelectorAll('.opts').forEach(function(o){
+    var seg=o.dataset.seg; if(!seg) return;
+    o.querySelectorAll('button[data-v]').forEach(function(b){
+      var im=new Image();
+      im.src='img/rula/'+seg+b.dataset.v+'.webp';
+      im.alt=''; im.loading='lazy';
+      im.onload=function(){ b.classList.add('comimg'); b.insertBefore(im,b.firstChild); };
+    });
+  });
+})();
+</script>
+</body>
+</html>

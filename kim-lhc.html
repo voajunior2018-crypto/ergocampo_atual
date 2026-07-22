@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · KIM-LHC — Levantar, Segurar e Carregar</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);font-weight:700;margin:2px 0 10px;border-left:3px solid var(--ouro);padding-left:8px}
+  .q{margin-bottom:12px}
+  .q>label{display:block;font-size:13.5px;font-weight:600;color:var(--texto);margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{flex:1 1 auto;min-width:70px;padding:9px 8px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:12.5px;font-family:inherit;color:var(--tinta2);cursor:pointer;line-height:1.25}
+  .opts button.on{background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600}
+  .opts.col button{flex:1 1 100%;text-align:left}
+  .campo{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;margin-top:4px}
+  .num{width:100%;font-size:16px;padding:10px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit}
+  .sub{font-size:12px;color:var(--suave);margin-top:5px}
+  .partial{display:flex;justify-content:space-between;font-size:12.5px;color:var(--suave);padding:3px 0;border-top:1px dashed var(--linha)}
+  .partial b{color:var(--tinta)}
+  .partial.tot{margin-top:6px;padding-top:8px;border-top:1px solid var(--linha)}
+  .partial.tot b{font-size:14px}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px}
+  .result .rt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+  .result .rn{font-size:15px;font-weight:700}
+  .result .ra{font-size:12px;margin-top:4px;opacity:.92}
+  .result .rie{font-size:12.5px;margin-top:8px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .btn:active{opacity:.9}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .seg{display:flex;gap:6px;margin-top:4px}
+  .seg button{flex:1;padding:9px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:13px;font-family:inherit;color:var(--tinta2);cursor:pointer;font-weight:600}
+  .seg button.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:5px;position:relative;vertical-align:middle;flex:0 0 auto;user-select:none}
+  .help .tip{display:none;position:absolute;left:50%;top:150%;transform:translateX(-50%);width:230px;max-width:74vw;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:90;text-align:left;white-space:normal}
+  .help .tip::before{content:'';position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#0f1a2e;border-top:0}
+  .help:hover .tip,.help.show .tip{display:block}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/kimlhc.webp" data-alt="kimlhc.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>KIM-LHC — Levantar, Segurar e Carregar</h1>
+  <p>Método dos Indicadores-Chave (BAuA, v12.5/2019) · cargas ≥ 3 kg · gera laudo em PDF</p></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+
+  <div class="card">
+    <label style="font-size:12px;font-weight:600;color:var(--tinta2)">Subtarefa avaliada</label>
+    <input id="tarefa" class="campo" placeholder="Ex.: descarregar sacos de adubo do caminhão">
+    <div class="sub">Avalie <b>uma subtarefa por vez</b>. Subtarefas muito diferentes na mesma jornada devem ser avaliadas separadamente. Pré-requisito: conhecimento real da tarefa (estimativas grosseiras invalidam o resultado).</div>
+  </div>
+
+  <!-- SEXO -->
+  <div class="card">
+    <div class="grp">Trabalhador de referência</div>
+    <div class="q">
+      <label>Sexo <span class="help" data-tip="A tabela de peso do KIM-LHC é diferente para homens e mulheres. Se o GHE tem ambos, avalie os dois separadamente.">?</span></label>
+      <div class="seg" id="segSexo">
+        <button data-v="men">Homem</button>
+        <button data-v="women">Mulher</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1º PASSO: FREQUÊNCIA / TEMPO -->
+  <div class="card">
+    <div class="grp">1º passo · Pontos de tempo (frequência)</div>
+    <div class="q">
+      <label>Frequência — repetições por subtarefa e jornada <span class="help" data-tip="Nº total de levantamentos/deslocamentos/abaixamentos da carga na subtarefa ao longo do dia. Interpolação entre faixas é permitida. O ponto de tempo é sempre ≥ 1.">?</span></label>
+      <input id="freq" class="num" type="number" step="1" min="0" placeholder="Ex.: 300" oninput="recalc()">
+      <div class="sub">Faixas oficiais: 5·20·50·100·150·220·300·500·750·1000·1500·2000·2500 → pontos 1 a 10.</div>
+    </div>
+    <div class="partial tot"><span>Pontos de tempo</span><b id="pTempo">—</b></div>
+  </div>
+
+  <!-- 2º PASSO: INDICADORES -->
+  <div class="card">
+    <div class="grp">2º passo · Peso efetivo da carga</div>
+    <div class="q">
+      <label>Peso efetivo — kg <span class="help" data-tip="Carga física que o trabalhador realmente aplica. Ao tombar uma caixa, ~50% do peso tem efeito; ao carregar em dupla, ~60% por pessoa. Cargas ≥ 3 kg.">?</span></label>
+      <input id="peso" class="num" type="number" step="0.1" min="0" placeholder="Ex.: 18" oninput="recalc()">
+    </div>
+    <div class="partial"><span>Pontos de peso (<span id="lblSexo">—</span>)</span><b id="pPeso">—</b></div>
+  </div>
+
+  <div class="card">
+    <div class="grp">2º passo · Condições de manuseio</div>
+    <div class="q">
+      <div class="opts col" data-seg="manuseio">
+        <button data-v="0">Ambas as mãos, simétrico (0)</button>
+        <button data-v="2">Temporariamente uma mão / assimétrico / distribuição desigual (2)</button>
+        <button data-v="4">Predominantemente uma mão / centro de carga instável (4)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Pontos de manuseio</span><b id="pManuseio">—</b></div>
+  </div>
+
+  <div class="card">
+    <div class="grp">2º passo · Postura corporal</div>
+    <div class="q">
+      <label>Postura típica ao pegar e depositar a carga <span class="help" data-tip="Considere a postura no início E no fim do manuseio. Se ambos os extremos forem desfavoráveis, use a coluna de valores mais altos (10-20). Valores marcados ³ recomendam também aplicar o KIM-ABP (posturas).">?</span></label>
+      <div class="opts col" data-seg="postura">
+        <button data-v="0">Tronco ereto, sem torção; carga junto ao corpo (0)</button>
+        <button data-v="3">Leve inclinação/torção do tronco; carga próxima (3)</button>
+        <button data-v="5">Inclinação acentuada à frente ou trabalho agachado/sentado (5)</button>
+        <button data-v="7">Inclinação profunda / alcance baixo e distante (7)</button>
+        <button data-v="9">Inclinação profunda com restrição (ajoelhado/agachado) (9 ³)</button>
+        <button data-v="10">Ambos os extremos desfavoráveis — nível leve (10 ³)</button>
+        <button data-v="13">Ambos os extremos desfavoráveis — nível 2 (13 ³)</button>
+        <button data-v="15">Ambos os extremos desfavoráveis — nível 3 (15 ³)</button>
+        <button data-v="18">Ambos os extremos desfavoráveis — nível 4 (18 ³)</button>
+        <button data-v="20">Ambos os extremos muito desfavoráveis (20 ³)</button>
+      </div>
+      <div class="sub">³ Recomenda-se avaliar também com o KIM-ABP (posturas do corpo).</div>
+    </div>
+
+    <div class="q">
+      <label style="font-size:12.5px">Pontos adicionais de postura (máx. 6) <span class="help" data-tip="Some as condições aplicáveis. O total de pontos adicionais é limitado a 6.">?</span></label>
+      <div style="margin-bottom:8px">
+        <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Torção / inclinação lateral do tronco</div>
+        <div class="opts" data-seg="addTorcao">
+          <button data-v="0">nenhuma (0)</button>
+          <button data-v="1">ocasional (+1)</button>
+          <button data-v="3">frequente/constante (+3)</button>
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Carga/mãos afastadas do corpo (&gt;17 cm)</div>
+        <div class="opts" data-seg="addDist">
+          <button data-v="0">não (0)</button>
+          <button data-v="1">ocasional (+1)</button>
+          <button data-v="3">frequente/constante (+3)</button>
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Braços elevados (mãos entre cotovelo e ombro)</div>
+        <div class="opts" data-seg="addBracos">
+          <button data-v="0">não (0)</button>
+          <button data-v="0.5">ocasional (+0,5)</button>
+          <button data-v="1">frequente/constante (+1)</button>
+        </div>
+      </div>
+      <div>
+        <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Mãos acima da altura do ombro</div>
+        <div class="opts" data-seg="addOmbro">
+          <button data-v="0">não (0)</button>
+          <button data-v="1">ocasional (+1)</button>
+          <button data-v="2">frequente/constante (+2)</button>
+        </div>
+      </div>
+    </div>
+    <div class="partial"><span>Postura + adicionais (máx. +6)</span><b id="pPostura">—</b></div>
+  </div>
+
+  <div class="card">
+    <div class="grp">2º passo · Condições desfavoráveis de trabalho (Σ IRP)</div>
+    <div class="sub" style="margin-bottom:10px">Marque as que se aplicam. Os pontos somam (sem teto para o KIM-LHC).</div>
+
+    <div style="margin-bottom:8px">
+      <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Posição/movimento de mão e braço no limite da amplitude</div>
+      <div class="opts" data-seg="ucMao">
+        <button data-v="0">não (0)</button>
+        <button data-v="1">ocasional (+1)</button>
+        <button data-v="2">frequente/constante (+2)</button>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Transferência de força / pega</div>
+      <div class="opts" data-seg="ucForca">
+        <button data-v="0">adequada (0)</button>
+        <button data-v="1">restrita — difícil pegar/luvas (+1)</button>
+        <button data-v="2">muito prejudicada — escorregadia/bordas (+2)</button>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Condições espaciais</div>
+      <div class="opts" data-seg="ucEspaco">
+        <button data-v="0">adequadas (0)</button>
+        <button data-v="1">restritas — &lt;1,5 m², piso irregular (+1)</button>
+        <button data-v="2">desfavoráveis — confinado, degraus, instável (+2)</button>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="sub" style="margin:2px 0 4px;font-weight:600;color:var(--tinta2)">Dificuldade de segurar / carregar</div>
+      <div class="opts" data-seg="ucSegurar">
+        <button data-v="0">não (0)</button>
+        <button data-v="2">&gt;5-10 s ou 2-5 m (+2)</button>
+        <button data-v="5">&gt;10 s ou &gt;5 m (+5)</button>
+      </div>
+    </div>
+    <div class="q" style="margin-top:8px">
+      <label style="font-size:12.5px">Outras condições (marque)</label>
+      <div class="opts" style="flex-direction:column">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--texto);padding:6px 0;font-weight:400"><input type="checkbox" id="ucAmbiente" onchange="recalc()"> Condições ambientais adversas (calor/frio/vento/úmido) +1</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--texto);padding:6px 0;font-weight:400"><input type="checkbox" id="ucRoupa" onchange="recalc()"> Roupa/EPI que dificulta (capa de chuva, respirador, cinto) +1</label>
+      </div>
+    </div>
+    <div class="partial"><span>Σ IRP (condições desfavoráveis)</span><b id="pUC">—</b></div>
+    <div class="sub" style="margin-top:6px">⚠️ Se há condição espacial desfavorável ao carregar OU distância &gt; 10 m, avalie também com o KIM-BM (movimento corporal).</div>
+  </div>
+
+  <div class="card">
+    <div class="grp">2º passo · Organização do trabalho / distribuição temporal</div>
+    <div class="q">
+      <div class="opts col" data-seg="org">
+        <button data-v="0">Boa — variação frequente da carga física ao longo do dia (0)</button>
+        <button data-v="2">Restrita — pouca variação / picos ocasionais (2)</button>
+        <button data-v="4">Desfavorável — sem variação / picos concentrados (4)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Pontos de organização</span><b id="pOrg">—</b></div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card">
+    <div class="partial"><span>Soma dos indicadores</span><b id="pSoma">—</b></div>
+    <div class="partial"><span>Pontos de tempo × soma dos indicadores</span><b id="pConta">—</b></div>
+    <div id="result" class="result" style="background:#8892a0;margin-top:8px">
+      <div class="rt">Pontuação de risco KIM-LHC</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rRisk">Preencha os campos acima</div>
+      <div class="ra" id="rAcao"></div>
+      <div class="rie" id="rIE" style="display:none"></div>
+    </div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    Método KIM-LHC — Key Indicator Method: Lifting, Holding and Carrying (BAuA/ASER, v12.5, 04/2019). Faixas de risco 2019: &lt;20 · 20–&lt;50 · 50–&lt;100 · ≥100.<br>
+    ErgoCampo — a conversão em IE e a classificação de risco seguem a metodologia do usuário.
+  </div>
+</div>
+
+<script>
+// ---------- Tabelas oficiais KIM-LHC (v12.5/2019) ----------
+// Pontos de tempo por frequência (interpolação permitida)
+const FREQ=[5,20,50,100,150,220,300,500,750,1000,1500,2000,2500];
+const TRP =[1,1.5,2,2.5,3,3.5,4,5,6,7,8,9,10];
+function tempoPts(f){
+  if(f==null||isNaN(f)||f<=0) return null;
+  if(f<=FREQ[0]) return 1;                 // ponto de tempo é sempre ≥ 1
+  if(f>=FREQ[FREQ.length-1]) return 10;
+  for(let i=0;i<FREQ.length-1;i++){
+    if(f>=FREQ[i]&&f<=FREQ[i+1]){
+      const t=(f-FREQ[i])/(FREQ[i+1]-FREQ[i]);
+      return Math.round((TRP[i]+t*(TRP[i+1]-TRP[i]))*10)/10; // interpolação
+    }
+  }
+  return 10;
+}
+// Peso efetivo → pontos (por sexo). Faixas em kg (limite superior inclusivo do intervalo).
+function pesoPts(kg,sexo){
+  if(kg==null||isNaN(kg)||kg<3) return {pts:null,aviso:kg>0&&kg<3?'Carga < 3 kg: fora do escopo do KIM-LHC':null};
+  const men  =[[5,4],[10,6],[15,8],[20,11],[25,15],[30,25],[35,35],[40,75],[Infinity,100]];
+  const women=[[5,6],[10,9],[15,12],[20,25],[25,75],[30,85],[40,100],[Infinity,100]];
+  const tab=sexo==='women'?women:men;
+  for(const [lim,pt] of tab){ if(kg<=lim) return {pts:pt,aviso:null}; }
+  return {pts:100,aviso:null};
+}
+
+const S={sexo:null,manuseio:null,postura:null,
+         addTorcao:0,addDist:0,addBracos:0,addOmbro:0,
+         ucMao:0,ucForca:0,ucEspaco:0,ucSegurar:0,org:null};
+let R=null;
+
+// tooltips
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||''; hp.textContent='?';
+  const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    const ab=hp.classList.contains('show');
+    document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));
+    if(!ab) hp.classList.add('show'); });
+});
+document.addEventListener('click',()=>{document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));});
+
+// sexo
+document.querySelectorAll('#segSexo button').forEach(b=>{
+  b.addEventListener('click',()=>{ document.querySelectorAll('#segSexo button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    S.sexo=b.dataset.v; document.getElementById('lblSexo').textContent=(S.sexo==='women'?'mulher':'homem'); recalc(); });
+});
+// grupos de botões
+document.querySelectorAll('.opts[data-seg]').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{ g.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+      S[g.dataset.seg]=parseFloat(b.dataset.v); recalc(); });
+  });
+});
+
+function recalc(){
+  const set=(id,v)=>document.getElementById(id).textContent=(v==null?'—':v);
+  const freq=parseFloat(document.getElementById('freq').value);
+  const peso=parseFloat(document.getElementById('peso').value);
+  const ucAmbiente=document.getElementById('ucAmbiente').checked?1:0;
+  const ucRoupa=document.getElementById('ucRoupa').checked?1:0;
+
+  const tempo=tempoPts(freq); set('pTempo',tempo);
+  const pp=pesoPts(peso,S.sexo); set('pPeso',pp.pts);
+
+  // postura: valor base + adicionais (teto 6)
+  let posturaTotal=null;
+  if(S.postura!=null){
+    const add=Math.min((S.addTorcao||0)+(S.addDist||0)+(S.addBracos||0)+(S.addOmbro||0),6);
+    posturaTotal=S.postura+add;
+  }
+  set('pPostura',posturaTotal);
+
+  set('pManuseio',S.manuseio);
+
+  const uc=(S.ucMao||0)+(S.ucForca||0)+(S.ucEspaco||0)+(S.ucSegurar||0)+ucAmbiente+ucRoupa;
+  set('pUC',uc);
+
+  set('pOrg',S.org);
+
+  // soma dos indicadores
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe'), rAcao=document.getElementById('rAcao');
+  const faltando = (tempo==null || pp.pts==null || S.manuseio==null || posturaTotal==null || S.org==null || S.sexo==null);
+  if(faltando){
+    set('pSoma',null); set('pConta',null);
+    document.getElementById('rScore').textContent='—';
+    document.getElementById('rRisk').textContent=(pp.aviso||'Preencha os campos acima');
+    rAcao.textContent=''; el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return;
+  }
+  const soma=pp.pts+S.manuseio+posturaTotal+uc+S.org;
+  set('pSoma',soma);
+  const score=Math.round(tempo*soma*10)/10;
+  set('pConta',tempo+' × '+soma+' = '+score);
+
+  // Faixas de risco oficiais 2019
+  let risco,acao,cor,nivel;
+  if(score<20){nivel=1;risco='Risco 1 · baixo';acao='Sobrecarga improvável. Sem ação necessária.';cor='#0f7a4d';}
+  else if(score<50){nivel=2;risco='Risco 2 · ligeiramente aumentado';acao='Possível para pessoas menos resilientes. Redesenho pode ajudar.';cor='#e0a800';}
+  else if(score<100){nivel=3;risco='Risco 3 · substancialmente aumentado';acao='Possível para pessoas normalmente resilientes. Redesenho deve ser considerado.';cor='#e8720c';}
+  else {nivel=4;risco='Risco 4 · alto';acao='Sobrecarga provável. Redesenho do posto é necessário.';cor='#b4232a';}
+
+  // Conversão VOASEG (Quadro 8, faixas 2019): risco 1→IE1, 2→IE3, 3→IE4, 4→IE5
+  const ie=[1,3,4,5][nivel-1];
+
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rRisk').textContent=risco;
+  rAcao.textContent=acao;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: '+score+' pts → IE '+ie+' (Quadro 8 · faixas 2019)';
+  rIE.style.display='inline-block';
+  R={score,nivel,risco,acao,ie,tempo,soma,peso:pp.pts,sexo:S.sexo,manuseio:S.manuseio,postura:posturaTotal,uc,org:S.org};
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  if(!R){ alert('Preencha a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo KIM-LHC — Levantar/Segurar/Carregar',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Key Indicator Method · BAuA/ASER v12.5 (2019)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Subtarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+22,y); y+=6.5;
+  doc.setFont('helvetica','bold');doc.setTextColor(46,75,107);doc.text('Trabalhador: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(R.sexo==='women'?'mulher':'homem',M+24,y); y+=8;
+  function lin(a,b){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(a,M+2,y);doc.setFont('helvetica','bold');doc.text(String(b),W-M-2,y,{align:'right'});y+=5.8;}
+  lin('Peso efetivo da carga',R.peso);
+  lin('Condições de manuseio',R.manuseio);
+  lin('Postura corporal (+ adicionais)',R.postura);
+  lin('Condições desfavoráveis (Σ IRP)',R.uc);
+  lin('Organização / distribuição temporal',R.org);
+  lin('Soma dos indicadores',R.soma);
+  lin('Pontos de tempo',R.tempo);
+  y+=2;
+  const c=[[15,122,68],[224,168,0],[232,114,12],[180,35,42]][R.nivel-1];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,20,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(String(R.score)+' pts',M+6,y+11);
+  doc.setFontSize(9.5);doc.text(R.risco,W-M-6,y+7,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(R.acao,M+6,y+16.5,{maxWidth:110});
+  doc.text('Conversão VOASEG: IE '+R.ie,W-M-6,y+16.5,{align:'right'});
+  y+=26;
+  doc.setFontSize(7);doc.setTextColor(150);
+  doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo KIM-LHC (2019) · a classificação de risco (IE×FeC→NRO→PC) segue a metodologia do usuário',W/2,290,{align:'center'});
+  doc.save('kim_lhc_'+tarefa.replace(/[^\w]/g,'_').slice(0,30)+'.pdf');
+}
+
+// ---------- ec-core ----------
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Preencha a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'kimlhc',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.score, nivel:R.nivel, risco:R.risco, ie:R.ie, sexo:R.sexo,
+    veredito:'KIM-LHC '+R.score+' pts · Risco '+R.nivel+' · IE '+R.ie });
+  EC.salvouEVoltar('Avaliação KIM-LHC salva no GHE.','Registrar outra subatividade');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar KIM-LHC no GHE'); }
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+</script>
+</body>
+</html>

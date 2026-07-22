@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<title>ErgoCampo · NASA-TLX — Carga mental de trabalho</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:820px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .nota{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--tinta2);line-height:1.55;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:0 0 3px}
+  input[type=text]{width:100%;font-size:15px;padding:9px 10px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;background:#fff}
+  input:focus{outline:2px solid var(--tinta);border-color:var(--tinta)}
+  .modo{display:flex;gap:8px;margin-bottom:12px}
+  .modo button{flex:1;padding:10px;border:1px solid var(--linha);border-radius:9px;background:#fff;font-size:13px;font-weight:700;color:var(--tinta2);cursor:pointer}
+  .modo button.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .dim{margin-bottom:16px}
+  .dim-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+  .dim-nome{font-size:13.5px;font-weight:700;color:var(--tinta)}
+  .dim-val{font-size:15px;font-weight:800;color:var(--tinta);min-width:34px;text-align:right}
+  .dim-desc{font-size:11.5px;color:var(--suave);margin-bottom:6px;line-height:1.4}
+  .slider-row{display:flex;align-items:center;gap:8px}
+  .slider-end{font-size:10.5px;color:var(--suave);font-weight:600;width:52px;flex:0 0 auto}
+  .slider-end.r{text-align:right}
+  input[type=range]{flex:1;-webkit-appearance:none;height:6px;border-radius:4px;background:linear-gradient(90deg,#0f7a4d,#e0a800,#b4232a);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--tinta);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--tinta);border:3px solid #fff;cursor:pointer}
+  /* comparação pareada */
+  .pc-prog{font-size:12px;color:var(--suave);text-align:center;margin-bottom:8px}
+  .pc-card{border:1px solid var(--linha);border-radius:12px;padding:16px;text-align:center}
+  .pc-q{font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .pc-opts{display:flex;gap:10px}
+  .pc-opts button{flex:1;padding:16px 10px;border:2px solid var(--linha);border-radius:10px;background:#fff;font-size:14px;font-weight:700;color:var(--tinta);cursor:pointer;line-height:1.3}
+  .pc-opts button:active{background:var(--tinta);color:#fff}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px;background:#8892a0}
+  .result .rt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:5px 0}
+  .result .rn{font-size:14.5px;font-weight:700}
+  .result .rsub{font-size:12px;margin-top:6px;opacity:.92}
+  .result .rie{font-size:12.5px;margin-top:9px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .breakdown{margin-top:12px}
+  .bd-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+  .bd-nome{width:120px;color:var(--tinta2);font-weight:600}
+  .bd-bar{flex:1;height:8px;border-radius:4px;background:#e8edf2;overflow:hidden}
+  .bd-bar span{display:block;height:100%;background:var(--tinta)}
+  .bd-val{width:60px;text-align:right;font-weight:700;color:var(--tinta)}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/nasatlx.webp" data-alt="nasatlx.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>NASA-TLX — Carga mental de trabalho</h1>
+  <p>Carga de trabalho percebida (Hart &amp; Staveland, 1988) · operador de monitoramento, painel de caldeira/moenda</p></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+  <div class="nota"><b>Quando usar:</b> funções de <b>alta demanda cognitiva</b> — monitoramento de câmeras, operação de painel de caldeira/moenda, supervisão. Mede a <b>carga de trabalho percebida</b> em 6 dimensões (0–100). O trabalhador responde após a jornada/tarefa. Ancora em NR-17 (organização e conteúdo do trabalho).</div>
+
+  <div class="card">
+    <label>Função / posto avaliado</label>
+    <input type="text" id="tarefa" placeholder="Ex.: Operador de monitoramento — turno de câmeras">
+    <div style="margin-top:12px">
+      <label>Versão do método</label>
+      <div class="modo">
+        <button id="mRtlx" class="on" onclick="setModo('rtlx')">RTLX (média simples)<br><span style="font-weight:400;font-size:11px;opacity:.85">rápido — só as 6 notas</span></button>
+        <button id="mFull" onclick="setModo('full')">Completa (ponderada)<br><span style="font-weight:400;font-size:11px;opacity:.85">+ 15 comparações</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;color:var(--tinta);margin-bottom:10px">1 · Notas das 6 dimensões (0–100)</div>
+    <div id="dims"></div>
+  </div>
+
+  <div class="card" id="cardPC" style="display:none">
+    <div style="font-size:13px;font-weight:700;color:var(--tinta);margin-bottom:6px">2 · Comparação pareada</div>
+    <div class="pc-prog" id="pcProg"></div>
+    <div class="pc-card">
+      <div class="pc-q">Qual foi a <b>fonte mais importante</b> de carga nesta tarefa?</div>
+      <div class="pc-opts">
+        <button id="pcA" onclick="pcEscolhe('A')">—</button>
+        <button id="pcB" onclick="pcEscolhe('B')">—</button>
+      </div>
+    </div>
+    <div style="font-size:11.5px;color:var(--suave);text-align:center;margin-top:8px" id="pcDone"></div>
+  </div>
+
+  <div class="card">
+    <div class="result" id="result">
+      <div class="rt">Carga de trabalho (0–100)</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rFaixa">Preencha as 6 dimensões</div>
+      <div class="rsub" id="rSub"></div>
+      <span class="rie" id="rIE" style="display:none"></span>
+    </div>
+    <div class="breakdown" id="breakdown"></div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    NASA-TLX — Task Load Index. Baseado em: Hart S.G., Staveland L.E. (1988).
+    <i>Development of NASA-TLX: Results of empirical and theoretical research.</i> In: Hancock &amp; Meshkati (Eds.), Human Mental Workload, Elsevier, 139–183.<br>
+    Manual v1.0, NASA Ames Research Center. Ferramenta de domínio público. Faixas de carga (Hart, 2006): 0–9 muito baixa · 10–29 baixa · 30–49 média · 50–79 alta · 80–100 muito alta.<br>
+    Instrumento subjetivo de apoio — a responsabilidade técnica é do profissional habilitado.
+  </div>
+</div>
+
+<script>
+/* ===== MOTOR NASA-TLX — validado contra o Apêndice A do manual (WWL 32 e 49) =====
+   Completa (WWL) = Σ(nota × peso)/15  · peso = nº de vitórias nas 15 comparações pareadas (soma=15)
+   RTLX = média simples das 6 dimensões */
+const DIMS=[
+  {id:'MD',nome:'Demanda Mental',end:['Baixa','Alta'],desc:'Atividade mental/perceptual: pensar, decidir, calcular, lembrar, observar, procurar. 0 (Baixa) = tarefa fácil, simples · 100 (Alta) = tarefa exigente, complexa.'},
+  {id:'PD',nome:'Demanda Física',end:['Baixa','Alta'],desc:'Atividade física: empurrar, puxar, girar, controlar, acionar. 0 (Baixa) = tarefa leve, folgada · 100 (Alta) = tarefa pesada, extenuante.'},
+  {id:'TD',nome:'Demanda Temporal',end:['Baixa','Alta'],desc:'Pressão de tempo pelo ritmo da tarefa. 0 (Baixa) = ritmo lento e tranquilo · 100 (Alta) = ritmo rápido e frenético.'},
+  {id:'OP',nome:'Desempenho',end:['Bom','Ruim'],desc:'Quão bem-sucedido você foi em cumprir a tarefa? ATENÇÃO — escala invertida: 0 (Bom) = desempenho perfeito · 100 (Ruim) = fracasso.'},
+  {id:'EF',nome:'Esforço',end:['Baixo','Alto'],desc:'O quanto teve que se empenhar (mental e fisicamente) para atingir seu desempenho. 0 (Baixo) = quase sem esforço · 100 (Alto) = esforço máximo.'},
+  {id:'FR',nome:'Frustração',end:['Baixa','Alta'],desc:'Como você se sentiu durante a tarefa: 0 (Baixa) = seguro, satisfeito, tranquilo · 100 (Alta) = inseguro, desanimado, irritado, estressado. É UMA régua só: quanto mais frustrado, maior o número.'}
+];
+/* 15 comparações pareadas — Apêndice B do manual (nomes internos) */
+const PARES=[['EF','PD'],['TD','FR'],['TD','EF'],['PD','FR'],['OP','FR'],['PD','TD'],
+['PD','OP'],['TD','MD'],['FR','EF'],['PD','MD'],['OP','TD'],['MD','EF'],
+['OP','EF'],['MD','PD'],['FR','MD']];
+
+let MODO='rtlx';
+let VAL={MD:50,PD:50,TD:50,OP:50,EF:50,FR:50};
+let PC_idx=0, PC_win={MD:0,PD:0,TD:0,OP:0,EF:0,FR:0}, PC_feito=false;
+let R=null;
+
+function setModo(m){
+  MODO=m;
+  document.getElementById('mRtlx').classList.toggle('on',m==='rtlx');
+  document.getElementById('mFull').classList.toggle('on',m==='full');
+  document.getElementById('cardPC').style.display = m==='full'?'block':'none';
+  if(m==='full'){ resetPC(); }
+  recalc();
+}
+function renderDims(){
+  const c=document.getElementById('dims'); c.innerHTML='';
+  DIMS.forEach(d=>{
+    const el=document.createElement('div'); el.className='dim';
+    el.innerHTML=
+      '<div class="dim-head"><span class="dim-nome">'+d.nome+'</span><span class="dim-val" id="v'+d.id+'">'+VAL[d.id]+'</span></div>'
+      +'<div class="dim-desc">'+d.desc+'</div>'
+      +'<div class="slider-row"><span class="slider-end">'+d.end[0]+'</span>'
+      +'<input type="range" min="0" max="100" step="5" value="'+VAL[d.id]+'" oninput="updVal(\''+d.id+'\',this.value)">'
+      +'<span class="slider-end r">'+d.end[1]+'</span></div>';
+    c.appendChild(el);
+  });
+}
+function updVal(id,v){ VAL[id]=parseInt(v,10); document.getElementById('v'+id).textContent=VAL[id]; recalc(); }
+
+/* comparação pareada */
+function resetPC(){ PC_idx=0; PC_win={MD:0,PD:0,TD:0,OP:0,EF:0,FR:0}; PC_feito=false; document.getElementById('pcDone').textContent=''; renderPC(); }
+function nomeDim(id){ return DIMS.find(d=>d.id===id).nome; }
+function renderPC(){
+  if(PC_idx>=PARES.length){ PC_feito=true;
+    document.getElementById('pcProg').textContent='Comparações concluídas ✓';
+    document.getElementById('pcA').textContent='—'; document.getElementById('pcB').textContent='—';
+    document.getElementById('pcA').disabled=true; document.getElementById('pcB').disabled=true;
+    const pesos=DIMS.map(d=>nomeDim(d.id)+': '+PC_win[d.id]).join(' · ');
+    document.getElementById('pcDone').textContent='Pesos — '+pesos;
+    recalc(); return;
+  }
+  document.getElementById('pcA').disabled=false; document.getElementById('pcB').disabled=false;
+  document.getElementById('pcProg').textContent='Comparação '+(PC_idx+1)+' de '+PARES.length;
+  document.getElementById('pcA').textContent=nomeDim(PARES[PC_idx][0]);
+  document.getElementById('pcB').textContent=nomeDim(PARES[PC_idx][1]);
+}
+function pcEscolhe(lado){
+  const par=PARES[PC_idx];
+  PC_win[lado==='A'?par[0]:par[1]]++;
+  PC_idx++; renderPC();
+}
+
+const FAIXAS=[[0,9,'Carga muito baixa',1],[10,29,'Carga baixa',2],[30,49,'Carga média',3],[50,79,'Carga alta',4],[80,100,'Carga muito alta',5]];
+function faixaDe(score){ for(const f of FAIXAS){ if(score>=f[0]&&score<=f[1]) return f; } return FAIXAS[FAIXAS.length-1]; }
+function corDe(ie){ return {1:'#0f7a4d',2:'#3a9d5d',3:'#e0a800',4:'#e87212',5:'#b4232a'}[ie]; }
+
+function recalc(){
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe');
+  let score, tipo, pesos=null;
+  if(MODO==='full'){
+    if(!PC_feito){
+      document.getElementById('rScore').textContent='—';
+      document.getElementById('rFaixa').textContent='Complete as 15 comparações pareadas';
+      document.getElementById('rSub').textContent=''; el.style.background='#8892a0';
+      rIE.style.display='none'; btn.style.display='none'; document.getElementById('breakdown').innerHTML=''; R=null; return;
+    }
+    let sum=0; DIMS.forEach(d=>sum+=VAL[d.id]*PC_win[d.id]);
+    score=sum/15; tipo='WWL (ponderada)'; pesos={...PC_win};
+  } else {
+    let s=0; DIMS.forEach(d=>s+=VAL[d.id]); score=s/6; tipo='RTLX (média simples)';
+  }
+  const f=faixaDe(score), ie=f[3], cor=corDe(ie);
+  document.getElementById('rScore').textContent=Math.round(score);
+  document.getElementById('rFaixa').textContent=f[2];
+  document.getElementById('rSub').textContent=tipo;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: '+Math.round(score)+' → IE '+ie; rIE.style.display='inline-block';
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+
+  // breakdown das dimensões
+  let bd='';
+  DIMS.forEach(d=>{
+    const contrib=MODO==='full'?(' · peso '+PC_win[d.id]):'';
+    bd+='<div class="bd-row"><span class="bd-nome">'+d.nome+'</span>'
+      +'<span class="bd-bar"><span style="width:'+VAL[d.id]+'%;background:'+corDe(faixaDe(VAL[d.id])[3])+'"></span></span>'
+      +'<span class="bd-val">'+VAL[d.id]+contrib+'</span></div>';
+  });
+  document.getElementById('breakdown').innerHTML=bd;
+
+  // dimensão dominante
+  let domId=DIMS[0].id,domV=-1;
+  DIMS.forEach(d=>{const peso=MODO==='full'?PC_win[d.id]:1; const c=VAL[d.id]*peso; if(c>domV){domV=c;domId=d.id;}});
+  R={score:+score.toFixed(1),ie,faixa:f[2],modo:MODO,tipo,
+     vals:{...VAL},pesos:pesos,dominante:nomeDim(domId)};
+}
+
+/* ---------- PDF ---------- */
+function gerarPDF(){
+  if(!R){ alert('Complete a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo NASA-TLX — Carga mental de trabalho',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Hart & Staveland, 1988 · '+R.tipo,M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Funcao: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+18,y); y+=9;
+  // faixa
+  const c={1:[15,122,68],2:[58,157,93],3:[224,168,0],4:[232,114,18],5:[180,35,42]}[R.ie];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,18,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(String(Math.round(R.score)),M+6,y+12);
+  doc.setFontSize(11);doc.text(R.faixa,M+28,y+8);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(R.tipo,M+28,y+13.5);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('Conversao VOASEG: IE '+R.ie,W-M-6,y+11,{align:'right'});
+  y+=24;
+  // tabela de dimensões
+  doc.setFillColor(22,35,58);doc.rect(M,y,W-2*M,7,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9);
+  doc.text('Dimensao',M+2,y+4.8);doc.text('Nota (0-100)',M+95,y+4.8);
+  if(R.modo==='full')doc.text('Peso',M+140,y+4.8);
+  y+=11;
+  const nomes={MD:'Demanda Mental',PD:'Demanda Fisica',TD:'Demanda Temporal',OP:'Desempenho',EF:'Esforco',FR:'Frustracao'};
+  ['MD','PD','TD','OP','EF','FR'].forEach(id=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(50,60,75);
+    doc.text(nomes[id],M+2,y);
+    const nota=R.vals[id];
+    const bw=60,fw=bw*nota/100; const cc={1:[15,122,68],2:[58,157,93],3:[224,168,0],4:[232,114,18],5:[180,35,42]}[faixaDe(nota)[3]];
+    doc.setFillColor(233,237,242);doc.roundedRect(M+55,y-3,bw,3.4,1,1,'F');
+    doc.setFillColor(cc[0],cc[1],cc[2]);if(fw>0)doc.roundedRect(M+55,y-3,Math.max(fw,1),3.4,1,1,'F');
+    doc.setFont('helvetica','bold');doc.setTextColor(40,50,65);doc.text(String(nota),M+119,y);
+    if(R.modo==='full'&&R.pesos)doc.text(String(R.pesos[id]),M+142,y);
+    y+=6.4;
+  });
+  y+=3;
+  doc.setFillColor(255,248,230);doc.setDrawColor(232,200,90);doc.setLineWidth(.5);
+  const rec=doc.splitTextToSize('Dimensao dominante: '+R.dominante+'. E a maior fonte de carga percebida nesta funcao e o alvo prioritario de intervencao organizacional (ritmo, pausas, conteudo da tarefa, apoio) conforme NR-17.',W-2*M-8);
+  const hh=rec.length*4+7;
+  doc.roundedRect(M,y,W-2*M,hh,2,2,'FD');
+  doc.setTextColor(107,85,0);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('DIMENSAO DOMINANTE',M+4,y+5.5);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,72,10);doc.text(rec,M+4,y+10.5); y+=hh+5;
+
+  doc.setFontSize(7.4);doc.setTextColor(120);
+  const disc=doc.splitTextToSize('Instrumento subjetivo de carga de trabalho percebida (workload). Hart & Staveland (1988), Development of NASA-TLX, Human Mental Workload, Elsevier. '+(R.modo==='full'?'Versao ponderada (WWL): media das notas ponderada pelas 15 comparacoes pareadas.':'Versao RTLX: media simples das 6 dimensoes.')+' Ancora em NR-17 (organizacao e conteudo do trabalho). A gradacao final (IE x FeC -> NRO -> PC) segue a metodologia do responsavel tecnico.',W-2*M);
+  doc.text(disc,M,y);
+  doc.setFontSize(7);doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo NASA-TLX',W/2,290,{align:'center'});
+  doc.save('nasatlx_'+tarefa.replace(/[^\w]/g,'_').slice(0,26)+'.pdf');
+}
+
+/* ---------- ec-core ---------- */
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Complete a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'nasatlx',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.score, risco:R.faixa+' ('+Math.round(R.score)+')', ie:R.ie,
+    veredito:'NASA-TLX '+Math.round(R.score)+' · '+R.faixa+' · IE '+R.ie });
+  EC.salvouEVoltar('NASA-TLX salvo no GHE.','Aplicar a outro trabalhador/posto');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar NASA-TLX no GHE'); }
+  else if(EC.ofertaVinculo) EC.ofertaVinculo();
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+renderDims(); recalc();
+</script>
+</body>
+</html>

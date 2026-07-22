@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<title>ErgoCampo · Shoulder Tool — Carga cumulativa de ombro</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:820px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .nota{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--tinta2);line-height:1.55;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:0 0 3px}
+  input,select{width:100%;font-size:15px;padding:9px 10px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--tinta);border-color:var(--tinta)}
+  .lado-tabs{display:flex;gap:8px;margin-bottom:10px}
+  .lado-tab{flex:1;padding:9px;border:1px solid var(--linha);border-radius:9px;background:#fff;font-size:13.5px;font-weight:700;color:var(--tinta2);cursor:pointer;text-align:center}
+  .lado-tab.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .lado-tab .cd{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+  th{background:var(--tinta);color:#fff;padding:7px 6px;font-size:11px;font-weight:600;text-align:center}
+  th:first-child{text-align:left;border-radius:8px 0 0 0}th:last-child{border-radius:0 8px 0 0}
+  td{border-bottom:1px solid var(--linha);padding:6px;text-align:center;vertical-align:middle}
+  td:first-child{text-align:left}
+  td .tin{width:100%;font-size:14px;padding:7px 6px;border:1px solid var(--linha);border-radius:6px;text-align:center}
+  td .tsel{width:100%;font-size:12px;padding:6px 4px;border:1px solid var(--linha);border-radius:6px}
+  .tname{min-width:110px}
+  .cd-cell{font-weight:700;color:var(--tinta)}
+  .pct-cell{font-weight:700}
+  .bar{height:6px;border-radius:3px;background:#e8edf2;overflow:hidden;margin-top:3px}
+  .bar span{display:block;height:100%}
+  .del{background:none;border:none;color:#b4232a;font-size:16px;cursor:pointer}
+  .addrow{background:var(--tinta);color:#fff;border:none;padding:9px 14px;border-radius:9px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px;background:#8892a0}
+  .result .rt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:38px;font-weight:800;line-height:1;margin:5px 0}
+  .result .rn{font-size:14.5px;font-weight:700}
+  .result .rsub{font-size:12px;margin-top:6px;opacity:.92}
+  .result .rie{font-size:12.5px;margin-top:9px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:4px;position:relative;vertical-align:middle}
+  .help .tip{display:none;position:fixed;left:8px;right:8px;bottom:auto;width:auto;max-width:none;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:11px 13px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:200;text-align:left;margin-top:6px}
+  .help:hover .tip,.help.show .tip{display:block}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/shoulder.webp" data-alt="shoulder.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>Shoulder Tool — Carga cumulativa de ombro</h1>
+  <p>Dano acumulado do dia por fadiga do tendão (Bani Hani et al., 2021) · soldador, caldeireiro, trabalho acima do ombro</p></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+  <div class="nota"><b>Quando usar:</b> tarefas intensivas de <b>ombro</b> — trabalho acima da cabeça, soldagem, montagem elevada, manuseio de peças com braço estendido. Avalia o <b>dano cumulativo do dia</b> por fadiga do tendão, que o REBA/RULA não capturam. <b>Meça por tarefa:</b> peso da carga em <b>kg</b> (o app converte para Newton), maior distância horizontal do <b>acrômio</b> ao centro da carga (cm, com trena) e repetições no dia. Avalia cada <b>ombro separadamente</b>.</div></div>
+
+  <div class="card">
+    <label>Tarefa / posto avaliado</label>
+    <input id="tarefa" placeholder="Ex.: Soldador de estrutura — solda acima da cabeça">
+    <div style="margin-top:10px">
+      <label>Ombro em análise <span class="help" data-tip="O braço de alavanca de um ombro não precisa ocorrer no mesmo instante que o do outro. Preencha cada lado com a pior condição daquele ombro. O IE final usa o pior CD entre os dois (regra do Excel oficial).">?</span></label>
+      <div class="lado-tabs" id="ladoTabs">
+        <button class="lado-tab on" data-lado="D" onclick="setLado('D')">Ombro DIREITO<span class="cd" id="cdD">CD —</span></button>
+        <button class="lado-tab" data-lado="E" onclick="setLado('E')">Ombro ESQUERDO<span class="cd" id="cdE">CD —</span></button>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;margin-top:6px">
+    <table id="tab">
+      <thead><tr>
+        <th class="tname">Tarefa</th>
+        <th>Tipo <span class="help" data-tip="Manuseio/segurar: o peso do braço soma ao momento. Empurrar/puxar horizontal: a força passa pela linha do ombro, o peso do braço NÃO soma. Acima da cabeça: manuseio elevado.">?</span></th>
+        <th>Peso/força <span class="help" data-tip="MANUSEIO e ACIMA DA CABEÇA: digite o PESO em kg (o app converte para Newton ×9,81). EMPURRAR/PUXAR: digite a FORÇA em kgf medida com dinamômetro (força de pico para mover o carrinho).">?</span></th>
+        <th>Braço<br>(cm) <span class="help" data-tip="Maior distância horizontal do ACRÔMIO (osso no topo do ombro) ao centro da carga durante a tarefa. Horizontal para manuseio; vertical para empurrar/puxar. Meça com trena.">?</span></th>
+        <th>Rep./<br>dia</th>
+        <th>Mom.<br>(N·m)</th>
+        <th>Dano<br>(CD)</th>
+        <th>% <span class="help" data-tip="Contribuição desta tarefa para o dano total do ombro. A tarefa com maior % é o alvo prioritário de intervenção.">?</span></th>
+        <th></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    </div>
+    <button class="addrow" onclick="addRow()">＋ Adicionar tarefa</button>
+  </div>
+
+  <div class="card">
+    <div class="result" id="result">
+      <div class="rt">Dano cumulativo do dia · pior ombro</div>
+      <div class="rs" id="rCD">—</div>
+      <div class="rn" id="rRisk">Preencha ao menos uma tarefa</div>
+      <div class="rsub" id="rSub"></div>
+      <span class="rie" id="rIE" style="display:none"></span>
+    </div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    The Shoulder Tool. Baseado em: Bani Hani D., Huangfu R., Sesek R., Schall M.C., Davis G.A., Gallagher S. (2021).
+    <i>Development and validation of a cumulative exposure shoulder risk assessment tool based on fatigue failure theory.</i> Ergonomics 64(1):39–54.<br>
+    Curva S-N do tendão (Schechtman &amp; Bader, 1997). Faixas: &lt;25% verde (seguro) · 25–50% analisar · &gt;50% vermelho (redesenho).<br>
+    Limitações: não capta braço parado acima da cabeça (momento baixo, fadiga alta) nem empurrar reto na linha do ombro. Nesses casos, complemente com REBA/RULA. Apoio técnico — responsabilidade do profissional habilitado.
+  </div>
+</div>
+
+<script>
+/* ===== MOTOR THE SHOULDER TOOL — validado contra os exemplos oficiais do paper =====
+   Momento(N·m) = (Força + peso do braço) × braço/100   [handling/overhead]
+                = Força × braço/100                      [push/pull horizontal — peso do braço não soma]
+   peso do braço+antebraço+mão ≈ 19 N (calibrado nos exemplos)
+   S(%UTS) = 1.2993 × Momento         (R²=0.99999 vs. exemplos)
+   N = 10^((101.25 - S)/14.83)         [Eq.1 Schechtman & Bader]
+   DPC = 1/N ; CD_tarefa = DPC × reps ; CD_ombro = Σ ; CD_dia = max(CD_D, CD_E)
+   Prob(%) = 1/(1+e^-(0.8657 + 0.9301·log10(CD)))   (logística ancorada nos 4 exemplos)
+   Validação: Fig8 CD0,0044/21% · Fig9 0,035/38% · Fig10 0,042/39,8% · Fig11 0,146/52,2% */
+const WARM=19.0, K=1.2993, LB0=0.8657, LB1=0.9301;
+function momento(N,cm,tipo){ const efet=(tipo==='push')?N:N+WARM; return efet*(cm/100); }
+function dpc(mom){ const S=K*mom; const Nf=Math.pow(10,(101.25-S)/14.83); return 1/Nf; }
+function cdTask(N,cm,rep,tipo){ return dpc(momento(N,cm,tipo))*rep; }
+function prob(CD){ if(CD<=0)return 0; return 1/(1+Math.exp(-(LB0+LB1*Math.log10(CD)))); }
+function fmt(n,d){ return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString().replace('.',','); }
+
+const TIPOS={h:'Manuseio / segurar',over:'Acima da cabeça',push:'Empurrar/puxar horiz.'};
+// modelagem: 'over' usa mesma física de handling (peso do braço soma); 'push' não soma
+function tipoFisico(t){ return t==='push'?'push':'h'; }
+/* usuário digita PESO(kg) para manuseio/overhead e FORÇA(kgf) para push; converte p/ Newton */
+const G=9.81;
+function forcaN(valorKg){ return valorKg*G; }
+
+let LADO='D';
+let ROWS={D:[{nome:'',N:'',cm:'',rep:'',tipo:'h'}], E:[{nome:'',N:'',cm:'',rep:'',tipo:'h'}]};
+let R=null;
+
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||''; const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const ab=hp.classList.contains('show');document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));if(!ab){hp.classList.add('show');const tp=hp.querySelector('.tip');if(tp){const r=hp.getBoundingClientRect();tp.style.top=(r.bottom+6)+'px';}}});
+});
+document.addEventListener('click',()=>document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show')));
+
+function setLado(l){ LADO=l; document.querySelectorAll('.lado-tab').forEach(b=>b.classList.toggle('on',b.dataset.lado===l)); render(); }
+function rows(){ return ROWS[LADO]; }
+function addRow(){ rows().push({nome:'',N:'',cm:'',rep:'',tipo:'h'}); render(); }
+function delRow(i){ rows().splice(i,1); if(!rows().length) rows().push({nome:'',N:'',cm:'',rep:'',tipo:'h'}); render(); }
+function upd(i,campo,val){ rows()[i][campo]=val; recalc(); }
+
+function corRisco(pct){ return pct<25?'#0f7a4d':pct<=50?'#e0a800':'#b4232a'; }
+
+function render(){
+  const tb=document.getElementById('tbody'); tb.innerHTML='';
+  rows().forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=
+      '<td><input class="tin" style="text-align:left" placeholder="ex.: solda teto" value="'+(r.nome||'').replace(/"/g,'&quot;')+'" oninput="upd('+i+',\'nome\',this.value)"></td>'
+     +'<td><select class="tsel" onchange="upd('+i+',\'tipo\',this.value)">'
+        +'<option value="h"'+(r.tipo==='h'?' selected':'')+'>Manuseio</option>'
+        +'<option value="over"'+(r.tipo==='over'?' selected':'')+'>Acima da cabeça</option>'
+        +'<option value="push"'+(r.tipo==='push'?' selected':'')+'>Empurrar/puxar</option>'
+        +'</select></td>'
+     +'<td><input class="tin" inputmode="decimal" value="'+(r.N||'')+'" oninput="upd('+i+',\'N\',this.value)"></td>'
+     +'<td><input class="tin" inputmode="decimal" value="'+(r.cm||'')+'" oninput="upd('+i+',\'cm\',this.value)"></td>'
+     +'<td><input class="tin" inputmode="numeric" value="'+(r.rep||'')+'" oninput="upd('+i+',\'rep\',this.value)"></td>'
+     +'<td id="mom'+i+'">—</td><td class="cd-cell" id="cd'+i+'">—</td>'
+     +'<td class="pct-cell" id="pct'+i+'">—</td>'
+     +'<td><button class="del" onclick="delRow('+i+')">✕</button></td>';
+    tb.appendChild(tr);
+  });
+  recalc();
+}
+
+function cdDoLado(l){
+  let CD=0; ROWS[l].forEach(r=>{
+    const Nkg=parseFloat((r.N||'').replace(',','.')), N=(Nkg>0?forcaN(Nkg):Nkg), cm=parseFloat((r.cm||'').replace(',','.')), rep=parseInt(r.rep,10);
+    if(N>0&&cm>0&&rep>0) CD+=cdTask(N,cm,rep,tipoFisico(r.tipo));
+  });
+  return CD;
+}
+
+function recalc(){
+  // tabela do lado ativo
+  let CDlado=0; const cds=[];
+  rows().forEach((r,i)=>{
+    const Nkg=parseFloat((r.N||'').replace(',','.')), N=(Nkg>0?forcaN(Nkg):Nkg), cm=parseFloat((r.cm||'').replace(',','.')), rep=parseInt(r.rep,10);
+    if(N>0&&cm>0&&rep>0){ const mom=momento(N,cm,tipoFisico(r.tipo)), cd=cdTask(N,cm,rep,tipoFisico(r.tipo)); cds[i]={mom,cd}; CDlado+=cd; }
+    else cds[i]=null;
+  });
+  rows().forEach((r,i)=>{
+    const m=document.getElementById('mom'+i), c=document.getElementById('cd'+i), p=document.getElementById('pct'+i);
+    if(!m) return;
+    if(cds[i]){ const pct=CDlado>0?cds[i].cd/CDlado*100:0;
+      m.textContent=fmt(cds[i].mom,1);
+      c.textContent=fmt(cds[i].cd,5);
+      p.innerHTML=fmt(pct,0)+'%<div class="bar"><span style="width:'+pct.toFixed(0)+'%;background:'+corRisco(prob(CDlado)*100)+'"></span></div>';
+    } else { m.textContent='—'; c.textContent='—'; p.textContent='—'; }
+  });
+
+  // CD dos dois lados
+  const CDd=cdDoLado('D'), CDe=cdDoLado('E');
+  document.getElementById('cdD').textContent='CD '+(CDd>0?fmt(CDd,4):'—');
+  document.getElementById('cdE').textContent='CD '+(CDe>0?fmt(CDe,4):'—');
+  const CDmax=Math.max(CDd,CDe);
+  const ladoPior=CDd>=CDe?'direito':'esquerdo';
+
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe');
+  if(CDmax<=0){
+    document.getElementById('rCD').textContent='—'; document.getElementById('rRisk').textContent='Preencha ao menos uma tarefa';
+    document.getElementById('rSub').textContent=''; el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return;
+  }
+  const pct=prob(CDmax)*100;
+  let faixa,ie;
+  if(pct<25){faixa='Baixo risco';ie=1;}
+  else if(pct<=40){faixa='Risco moderado — analisar';ie=3;}
+  else if(pct<=50){faixa='Risco elevado — analisar/redesenhar';ie=4;}
+  else {faixa='Alto risco — priorizar redesenho';ie=5;}
+  const cor=corRisco(pct);
+  document.getElementById('rCD').textContent=fmt(CDmax,4);
+  document.getElementById('rRisk').textContent=faixa+' · '+fmt(pct,1)+'% de probabilidade de sintoma/visita clínica no ombro';
+  document.getElementById('rSub').textContent='Ombro '+ladoPior+' (pior) · D: CD '+fmt(CDd,4)+' · E: CD '+fmt(CDe,4);
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: '+fmt(pct,0)+'% → IE '+ie+' (S=4 · MMSS)'; rIE.style.display='inline-block';
+
+  // maior contribuinte no lado pior
+  const rowsPior=CDd>=CDe?ROWS.D:ROWS.E;
+  let maiorI=-1,maiorPct=0,maiorNome='';
+  let CDp=cdDoLado(CDd>=CDe?'D':'E');
+  rowsPior.forEach((r,i)=>{
+    const Nkg=parseFloat((r.N||'').replace(',','.')), N=(Nkg>0?forcaN(Nkg):Nkg), cm=parseFloat((r.cm||'').replace(',','.')), rep=parseInt(r.rep,10);
+    if(N>0&&cm>0&&rep>0){ const cd=cdTask(N,cm,rep,tipoFisico(r.tipo)); const pp=CDp>0?cd/CDp*100:0; if(pp>maiorPct){maiorPct=pp;maiorI=i;maiorNome=r.nome||('tarefa '+(i+1));} }
+  });
+
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+  R={cd:+CDmax.toFixed(4),cdD:+CDd.toFixed(4),cdE:+CDe.toFixed(4),pct:+pct.toFixed(1),faixa,ie,ladoPior,
+     maior:maiorNome,maiorPct:+maiorPct.toFixed(0),
+     tarefas:rowsPior.map((r,i)=>{const Nkg=parseFloat((r.N||'').replace(',','.')), N=(Nkg>0?forcaN(Nkg):Nkg),cm=parseFloat((r.cm||'').replace(',','.')),rep=parseInt(r.rep,10);
+       if(!(N>0&&cm>0&&rep>0))return null; const mom=momento(N,cm,tipoFisico(r.tipo)),cd=cdTask(N,cm,rep,tipoFisico(r.tipo));
+       return {nome:r.nome||('tarefa '+(i+1)),tipo:TIPOS[r.tipo],N:r.N,cm:r.cm,rep:r.rep,mom:+mom.toFixed(1),cd:+cd.toFixed(5),pct:CDp>0?+(cd/CDp*100).toFixed(0):0};
+     }).filter(Boolean)};
+}
+
+/* ---------- PDF ---------- */
+function gerarPDF(){
+  if(!R){ alert('Preencha ao menos uma tarefa antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(13.5);doc.text('Laudo Shoulder Tool — Carga cumulativa de ombro',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Fatigue failure · Bani Hani et al., 2021 · Ergonomics 64(1)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Tarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+16,y); y+=6;
+  doc.setTextColor(97,112,127);doc.setFontSize(8.5);
+  doc.text('Ombro direito: CD '+fmt(R.cdD,4)+'   ·   Ombro esquerdo: CD '+fmt(R.cdE,4)+'   ·   pior: '+R.ladoPior,M,y); y+=8;
+
+  // tabela do pior ombro
+  doc.setFillColor(22,35,58);doc.rect(M,y,W-2*M,7,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);
+  const cols=[M+2,M+50,M+78,M+96,M+114,M+134,W-M-2];
+  doc.text('Tarefa (ombro '+R.ladoPior+')',cols[0],y+4.8);doc.text('tipo',cols[1],y+4.8);doc.text('kg',cols[2],y+4.8);
+  doc.text('cm',cols[3],y+4.8);doc.text('rep',cols[4],y+4.8);doc.text('dano',cols[5],y+4.8);doc.text('%',cols[6],y+4.8,{align:'right'});
+  y+=10;doc.setTextColor(30,40,53);
+  R.tarefas.forEach(t=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(8);
+    doc.text(String(t.nome).slice(0,26),cols[0],y);
+    doc.text(String(t.tipo).slice(0,14),cols[1],y);
+    doc.text(String(t.N),cols[2],y);doc.text(String(t.cm),cols[3],y);doc.text(String(t.rep),cols[4],y);
+    doc.text(fmt(t.cd,5),cols[5],y);
+    doc.setFont('helvetica','bold');doc.text(t.pct+'%',cols[6],y,{align:'right'});
+    y+=6;
+  });
+  y+=3;
+  const c={1:[15,122,68],3:[224,168,0],4:[232,114,12],5:[180,35,42]}[R.ie];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,18,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('CD '+fmt(R.cd,4)+'  ·  '+fmt(R.pct,1)+'%',M+6,y+8);
+  doc.setFontSize(9.5);doc.text(R.faixa,M+6,y+14);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text('Conversao VOASEG: IE '+R.ie+' (S=4)',W-M-6,y+8,{align:'right'});
+  if(R.maior) doc.text('Maior contribuinte: '+R.maior+' ('+R.maiorPct+'%)',W-M-6,y+14,{align:'right'});
+  y+=24;
+
+  if(R.maior){
+    const rec=doc.splitTextToSize('Prioridade de intervencao: "'+R.maior+'" responde por '+R.maiorPct+'% do dano do ombro '+R.ladoPior+'. Reduzir o braco de alavanca (aproximar a carga do corpo, baixar o plano de trabalho) e/ou a frequencia e a acao de maior impacto — o dano cai de forma exponencial com a reducao do momento.',W-2*M-8);
+    const hh=rec.length*4+7;
+    if(y+hh>285){doc.addPage();y=20;}
+    doc.setFillColor(255,248,230);doc.setDrawColor(232,200,90);doc.setLineWidth(.5);
+    doc.roundedRect(M,y,W-2*M,hh,2,2,'FD');
+    doc.setTextColor(107,85,0);doc.setFont('helvetica','bold');doc.setFontSize(8.5);
+    doc.text('SUGESTAO DE CORRECAO',M+4,y+5.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(90,72,10);
+    doc.text(rec,M+4,y+10.5); y+=hh+5;
+  }
+
+  doc.setFontSize(7.4);doc.setTextColor(120);
+  const disc=doc.splitTextToSize('Probabilidade de sintoma/visita clinica no ombro pela teoria de falha por fadiga do tendao. Bani Hani, Huangfu, Sesek, Schall, Davis & Gallagher (2021), Ergonomics 64(1):39-54; curva S-N de Schechtman & Bader (1997). Adota-se o pior CD entre os ombros. Metodo complementar a REBA/RULA (que nao captam carga cumulativa). Nao capta braco parado acima da cabeca nem empurrar reto na linha do ombro. A gradacao final (IE x FeC -> NRO -> PC) segue a metodologia do responsavel tecnico.',W-2*M);
+  doc.text(disc,M,y);
+  doc.setFontSize(7);doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo Shoulder Tool',W/2,290,{align:'center'});
+  doc.save('shoulder_'+tarefa.replace(/[^\w]/g,'_').slice(0,26)+'.pdf');
+}
+
+/* ---------- ec-core ---------- */
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Preencha ao menos uma tarefa antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'shoulder',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.cd, risco:R.faixa+' ('+fmt(R.pct,0)+'%)', ie:R.ie,
+    veredito:'Shoulder CD '+fmt(R.cd,4)+' · '+fmt(R.pct,0)+'% · ombro '+R.ladoPior+' · IE '+R.ie });
+  EC.salvouEVoltar('Shoulder Tool salvo no GHE.','Avaliar outra tarefa');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar Shoulder no GHE'); }
+  else if(EC.ofertaVinculo) EC.ofertaVinculo();
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · ROSA — Posto Administrativo</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);font-weight:700;margin:2px 0 10px;border-left:3px solid var(--ouro);padding-left:8px}
+  .sub-grp{font-size:11.5px;font-weight:700;color:var(--tinta);margin:14px 0 8px;padding-top:10px;border-top:1px dashed var(--linha)}
+  .sub-grp:first-of-type{border-top:none;padding-top:0;margin-top:2px}
+  .q{margin-bottom:12px}
+  .q>label{display:block;font-size:13.5px;font-weight:600;color:var(--texto);margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{flex:1 1 auto;min-width:70px;padding:9px 8px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:12.5px;font-family:inherit;color:var(--tinta2);cursor:pointer;line-height:1.25}
+  .opts button.on{background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600}
+  .opts.dur button{flex:1 1 30%}
+  .adj{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .adj label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--suave);background:var(--papel);border:1px solid var(--linha);border-radius:20px;padding:5px 10px;cursor:pointer}
+  .adj input{accent-color:var(--tinta)}
+  .campo{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;margin-top:4px}
+  .sub{font-size:12px;color:var(--suave);margin-top:5px}
+  .partial{display:flex;justify-content:space-between;font-size:12.5px;color:var(--suave);padding:3px 0;border-top:1px dashed var(--linha)}
+  .partial b{color:var(--tinta)}
+  .partial.tot{margin-top:6px;padding-top:8px;border-top:1px solid var(--linha)}
+  .partial.tot b{font-size:14px}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px}
+  .result .rt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+  .result .rn{font-size:15px;font-weight:700}
+  .result .ra{font-size:12px;margin-top:4px;opacity:.92}
+  .result .rie{font-size:12.5px;margin-top:8px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .btn:active{opacity:.9}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:5px;position:relative;vertical-align:middle;flex:0 0 auto;user-select:none}
+  .help .tip{display:none;position:absolute;left:50%;top:150%;transform:translateX(-50%);width:230px;max-width:74vw;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:90;text-align:left;white-space:normal}
+  .help .tip::before{content:'';position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#0f1a2e;border-top:0}
+  .help:hover .tip,.help.show .tip{display:block}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/rosa.webp" data-alt="rosa.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>ROSA — Rapid Office Strain Assessment</h1>
+  <p>Posto administrativo/informatizado · cadeira, monitor, telefone, mouse e teclado · gera laudo em PDF</p></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+
+  <div class="card">
+    <label style="font-size:12px;font-weight:600;color:var(--tinta2)">Tarefa / posto avaliado</label>
+    <input id="tarefa" class="campo" placeholder="Ex.: Analista administrativo — posto informatizado">
+    <div class="sub">Observe o posto com o trabalhador na tarefa. Recomenda-se fotografar para análise posterior. O ROSA avalia <b>cadeira, monitor, telefone, mouse e teclado</b> em conjunto (Sonne, Villalta &amp; Andrews, 2012).</div>
+  </div>
+
+  <!-- SEÇÃO A - CADEIRA -->
+  <div class="card">
+    <div class="grp">Seção A · Cadeira</div>
+
+    <div class="sub-grp">Altura do assento</div>
+    <div class="q">
+      <div class="opts" data-seg="altura">
+        <button data-v="1">Joelhos a ~90° (1)</button>
+        <button data-v="2">Muito baixo — ângulo &lt;90° (2)</button>
+        <button data-v="2">Muito alto — ângulo &gt;90° (2)</button>
+        <button data-v="3">Sem contato dos pés no chão (3)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="alturaEspaco"> espaço insuficiente p/ pernas sob a mesa +1 <span class="help" data-tip="A mesa, torre do computador ou bandeja do teclado impede o movimento livre das pernas por baixo.">?</span></label>
+        <label><input type="checkbox" data-adj="alturaNaoAj"> altura não ajustável +1</label>
+      </div>
+    </div>
+
+    <div class="sub-grp">Profundidade do assento</div>
+    <div class="q">
+      <div class="opts" data-seg="profundidade">
+        <button data-v="1">~8 cm de espaço atrás do joelho (1)</button>
+        <button data-v="2">Muito comprido — &lt;8 cm de espaço (2)</button>
+        <button data-v="2">Muito curto — &gt;8 cm de espaço (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="profNaoAj"> profundidade não ajustável +1</label>
+      </div>
+    </div>
+    <div class="partial"><span>Altura + Profundidade do assento</span><b id="pAltProf">—</b></div>
+
+    <div class="sub-grp">Apoio de braço</div>
+    <div class="q">
+      <div class="opts" data-seg="apoio">
+        <button data-v="1">Cotovelos apoiados, alinhados c/ ombros, relaxados (1)</button>
+        <button data-v="2">Muito alto — ombros encolhidos (2)</button>
+        <button data-v="2">Muito baixo — cotovelos sem apoio (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="apoioLargo"> apoios muito afastados +1</label>
+        <label><input type="checkbox" data-adj="apoioDano"> superfície dura ou danificada +1</label>
+        <label><input type="checkbox" data-adj="apoioNaoAj"> não ajustável +1</label>
+      </div>
+    </div>
+
+    <div class="sub-grp">Encosto</div>
+    <div class="q">
+      <div class="opts" data-seg="encosto">
+        <button data-v="1">Apoio lombar adequado, reclinado 95–110° (1)</button>
+        <button data-v="2">Sem apoio lombar / mal posicionado (2)</button>
+        <button data-v="2">Reclinado &lt;95° ou &gt;110° (2)</button>
+        <button data-v="2">Sem encosto / não usado p/ apoiar as costas (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="encostoAlto"> superfície de trabalho muito alta — ombros encolhidos +1</label>
+        <label><input type="checkbox" data-adj="encostoNaoAj"> não ajustável +1</label>
+      </div>
+    </div>
+    <div class="partial"><span>Apoio de braço + Encosto</span><b id="pApoEnc">—</b></div>
+    <div class="partial"><span>Postura da cadeira (Tabela A)</span><b id="pPosturaCadeira">—</b></div>
+
+    <div class="sub-grp">Tempo de uso da cadeira</div>
+    <div class="q">
+      <div class="opts dur" data-seg="durCadeira">
+        <button data-v="-1">&lt;1h total ou &lt;30min contínuos (−1)</button>
+        <button data-v="0">1–4h total ou 30min–1h contínuos (0)</button>
+        <button data-v="1">&gt;4h total ou &gt;1h contínuo (+1)</button>
+      </div>
+    </div>
+    <div class="partial tot"><span>ESCORE DA CADEIRA (Seção A)</span><b id="pCadeira">—</b></div>
+  </div>
+
+  <!-- SEÇÃO B - MONITOR E TELEFONE -->
+  <div class="card">
+    <div class="grp">Seção B · Monitor e Telefone</div>
+
+    <div class="sub-grp">Monitor</div>
+    <div class="q">
+      <div class="opts" data-seg="monitor">
+        <button data-v="1">Distância do braço (40–75cm) / tela no nível dos olhos (1)</button>
+        <button data-v="2">Muito baixo — flexão do pescoço &gt;30° (2)</button>
+        <button data-v="3">Muito alto — extensão do pescoço (3)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="monitorLonge"> tela muito longe (fora do alcance do braço) +1</label>
+        <label><input type="checkbox" data-adj="monitorTorcao"> torção do pescoço &gt;30° (telas duplas/lateral) +1</label>
+        <label><input type="checkbox" data-adj="monitorBrilho"> brilho/reflexo na tela +1</label>
+        <label><input type="checkbox" data-adj="monitorDoc"> documentos sem porta-documentos +1</label>
+      </div>
+    </div>
+    <div class="q">
+      <label style="font-size:12.5px">Tempo de uso do monitor</label>
+      <div class="opts dur" data-seg="durMonitor">
+        <button data-v="-1">&lt;1h interm. ou &lt;30min contínuos (−1)</button>
+        <button data-v="0">1–4h interm. ou 30min–1h contínuos (0)</button>
+        <button data-v="1">&gt;4h interm. ou &gt;1h contínuo (+1)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Escore do Monitor</span><b id="pMonitor">—</b></div>
+
+    <div class="sub-grp">Telefone</div>
+    <div class="q">
+      <div class="opts" data-seg="telefone">
+        <button data-v="1">Headset / uma mão, pescoço neutro (1)</button>
+        <button data-v="2">Alcance muito longe (fora de 30cm) (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="telPescoco"> segura entre pescoço e ombro +2 <span class="help" data-tip="O trabalhador usa telefone e computador ao mesmo tempo e, para digitar, prende o fone entre o pescoço e o ombro.">?</span></label>
+        <label><input type="checkbox" data-adj="telSemMaos"> sem opção mãos-livres +1</label>
+      </div>
+    </div>
+    <div class="q">
+      <label style="font-size:12.5px">Tempo de uso do telefone</label>
+      <div class="opts dur" data-seg="durTelefone">
+        <button data-v="-1">&lt;1h interm. ou &lt;30min contínuos (−1)</button>
+        <button data-v="0">1–4h interm. ou 30min–1h contínuos (0)</button>
+        <button data-v="1">&gt;4h interm. ou &gt;1h contínuo (+1)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Escore do Telefone</span><b id="pTelefone">—</b></div>
+    <div class="partial tot"><span>ESCORE MONITOR + TELEFONE (Seção B)</span><b id="pSecaoB">—</b></div>
+  </div>
+
+  <!-- SEÇÃO C - MOUSE E TECLADO -->
+  <div class="card">
+    <div class="grp">Seção C · Mouse e Teclado</div>
+
+    <div class="sub-grp">Mouse</div>
+    <div class="q">
+      <div class="opts" data-seg="mouse">
+        <button data-v="1">Alinhado com o ombro (1)</button>
+        <button data-v="2">Alcançando o mouse — braço abduzido (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="mouseSuperf"> mouse e teclado em superfícies diferentes +2</label>
+        <label><input type="checkbox" data-adj="mousePinca"> pegada em pinça (mouse pequeno) +1</label>
+        <label><input type="checkbox" data-adj="mouseApoio"> apoio de palma na frente do mouse +1</label>
+      </div>
+    </div>
+    <div class="q">
+      <label style="font-size:12.5px">Tempo de uso do mouse</label>
+      <div class="opts dur" data-seg="durMouse">
+        <button data-v="-1">&lt;1h interm. ou &lt;30min contínuos (−1)</button>
+        <button data-v="0">1–4h interm. ou 30min–1h contínuos (0)</button>
+        <button data-v="1">&gt;4h interm. ou &gt;1h contínuo (+1)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Escore do Mouse</span><b id="pMouse">—</b></div>
+
+    <div class="sub-grp">Teclado</div>
+    <div class="q">
+      <div class="opts" data-seg="teclado">
+        <button data-v="1">Punhos retos, ombros relaxados (1)</button>
+        <button data-v="2">Punhos estendidos &gt;15° / plataforma em ângulo positivo (2)</button>
+      </div>
+      <div class="adj">
+        <label><input type="checkbox" data-adj="tecDesvio"> desvio do punho ao digitar +1</label>
+        <label><input type="checkbox" data-adj="tecAlto"> teclado muito alto — ombros encolhidos +1</label>
+        <label><input type="checkbox" data-adj="tecAlcance"> alcança itens acima da cabeça com frequência +1</label>
+        <label><input type="checkbox" data-adj="tecNaoAj"> plataforma não ajustável +1</label>
+      </div>
+    </div>
+    <div class="q">
+      <label style="font-size:12.5px">Tempo de uso do teclado</label>
+      <div class="opts dur" data-seg="durTeclado">
+        <button data-v="-1">&lt;1h interm. ou &lt;30min contínuos (−1)</button>
+        <button data-v="0">1–4h interm. ou 30min–1h contínuos (0)</button>
+        <button data-v="1">&gt;4h interm. ou &gt;1h contínuo (+1)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Escore do Teclado</span><b id="pTeclado">—</b></div>
+    <div class="partial tot"><span>ESCORE MOUSE + TECLADO (Seção C)</span><b id="pSecaoC">—</b></div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card">
+    <div class="partial"><span>Periféricos + Monitor/Telefone (Seção B × Seção C)</span><b id="pPeriferico">—</b></div>
+    <div id="result" class="result" style="background:#8892a0;margin-top:8px">
+      <div class="rt">Escore ROSA final</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rRisk">Preencha os campos acima</div>
+      <div class="ra" id="rAcao"></div>
+      <div class="rie" id="rIE" style="display:none"></div>
+    </div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    Método ROSA — Rapid Office Strain Assessment (Sonne, Villalta &amp; Andrews, 2012; Applied Ergonomics 43(1), 98-108). Escore 1–10; escores ≥5 indicam alto risco e avaliação adicional do posto.<br>
+    ErgoCampo — a conversão em IE e a classificação de risco seguem a metodologia do usuário.
+  </div>
+</div>
+
+<script>
+// ---------- Tabelas oficiais (validadas contra o exemplo resolvido do método) ----------
+// Tabela A — postura da cadeira: linha = altura+profundidade (2–8), coluna = apoio+encosto (2–9)
+const TA=[
+ [1,2,3,4,5,6,7,8],
+ [2,2,3,4,5,6,7,8],
+ [3,3,3,4,5,7,7,8],
+ [4,4,4,4,5,7,7,8],
+ [5,5,5,5,5,8,8,9],
+ [6,6,6,7,7,8,9,9],
+ [7,7,7,8,8,9,9,9]
+];
+// Tabela Monitor×Telefone: linha = telefone (0–6), coluna = monitor (0–7)
+const TB=[
+ [1,1,1,2,3,4,5,6],
+ [1,1,2,2,3,4,5,6],
+ [1,2,2,3,3,4,6,7],
+ [2,2,3,3,4,5,6,8],
+ [3,3,4,4,5,6,7,8],
+ [4,4,5,5,6,7,8,9],
+ [5,5,6,7,8,8,9,9]
+];
+// Tabela Mouse×Teclado: linha = mouse (0–7), coluna = teclado (0–7)
+const TC=[
+ [1,1,1,2,3,4,5,6],
+ [1,1,2,3,4,5,6,7],
+ [1,2,2,3,4,5,6,7],
+ [2,3,3,3,5,6,7,8],
+ [3,4,4,5,5,6,7,8],
+ [4,5,5,6,6,7,8,9],
+ [5,6,6,7,7,8,8,9],
+ [6,7,7,8,8,9,9,9]
+];
+// Tabela Periféricos: linha = Monitor+Telefone (1–9), coluna = Mouse+Teclado (1–9)
+const TD=[
+ [1,2,3,4,5,6,7,8,9],
+ [2,2,3,4,5,6,7,8,9],
+ [3,3,3,4,5,6,7,8,9],
+ [4,4,4,4,5,6,7,8,9],
+ [5,5,5,5,5,6,7,8,9],
+ [6,6,6,6,6,6,7,8,9],
+ [7,7,7,7,7,7,7,8,9],
+ [8,8,8,8,8,8,8,8,9],
+ [9,9,9,9,9,9,9,9,9]
+];
+// Tabela final: linha = Cadeira (1–10), coluna = Periféricos+Monitor (1–10)
+const TE=[
+ [1,2,3,4,5,6,7,8,9,10],
+ [2,2,3,4,5,6,7,8,9,10],
+ [3,3,3,4,5,6,7,8,9,10],
+ [4,4,4,4,5,6,7,8,9,10],
+ [5,5,5,5,5,6,7,8,9,10],
+ [6,6,6,6,6,6,7,8,9,10],
+ [7,7,7,7,7,7,7,8,9,10],
+ [8,8,8,8,8,8,8,8,9,10],
+ [9,9,9,9,9,9,9,9,9,10],
+ [10,10,10,10,10,10,10,10,10,10]
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+const S={altura:null,profundidade:null,apoio:null,encosto:null,durCadeira:null,
+         monitor:null,durMonitor:null,telefone:null,durTelefone:null,
+         mouse:null,durMouse:null,teclado:null,durTeclado:null};
+const A={}; let R=null;
+
+// tooltips
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||''; hp.textContent='?';
+  const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    const ab=hp.classList.contains('show');
+    document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));
+    if(!ab) hp.classList.add('show'); });
+});
+document.addEventListener('click',()=>{document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));});
+
+document.querySelectorAll('.opts[data-seg]').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{ g.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+      S[g.dataset.seg]=parseInt(b.dataset.v); recalc(); });
+  });
+});
+document.querySelectorAll('input[data-adj]').forEach(c=>{ c.addEventListener('change',()=>{A[c.dataset.adj]=c.checked;recalc();}); });
+
+function recalc(){
+  const set=(id,v)=>document.getElementById(id).textContent=(v==null?'—':v);
+
+  // ---- Seção A: Cadeira ----
+  let altProf=null,apoEnc=null,posturaCadeira=null,cadeira=null;
+  if(S.altura!=null && S.profundidade!=null){
+    const altura=S.altura+(A.alturaEspaco?1:0)+(A.alturaNaoAj?1:0);
+    const prof=S.profundidade+(A.profNaoAj?1:0);
+    altProf=clamp(altura+prof,2,8);
+  }
+  set('pAltProf',altProf);
+  if(S.apoio!=null && S.encosto!=null){
+    const apoio=S.apoio+(A.apoioLargo?1:0)+(A.apoioDano?1:0)+(A.apoioNaoAj?1:0);
+    const encosto=S.encosto+(A.encostoAlto?1:0)+(A.encostoNaoAj?1:0);
+    apoEnc=clamp(apoio+encosto,2,9);
+  }
+  set('pApoEnc',apoEnc);
+  if(altProf!=null && apoEnc!=null){ posturaCadeira=TA[altProf-2][apoEnc-2]; }
+  set('pPosturaCadeira',posturaCadeira);
+  if(posturaCadeira!=null && S.durCadeira!=null){ cadeira=clamp(posturaCadeira+S.durCadeira,1,10); }
+  set('pCadeira',cadeira);
+
+  // ---- Seção B: Monitor + Telefone ----
+  let monitor=null,telefone=null,secaoB=null;
+  if(S.monitor!=null && S.durMonitor!=null){
+    monitor=clamp(S.monitor+(A.monitorLonge?1:0)+(A.monitorTorcao?1:0)+(A.monitorBrilho?1:0)+(A.monitorDoc?1:0)+S.durMonitor,0,7);
+  }
+  set('pMonitor',monitor);
+  if(S.telefone!=null && S.durTelefone!=null){
+    telefone=clamp(S.telefone+(A.telPescoco?2:0)+(A.telSemMaos?1:0)+S.durTelefone,0,6);
+  }
+  set('pTelefone',telefone);
+  if(monitor!=null && telefone!=null){ secaoB=TB[telefone][monitor]; }
+  set('pSecaoB',secaoB);
+
+  // ---- Seção C: Mouse + Teclado ----
+  let mouse=null,teclado=null,secaoC=null;
+  if(S.mouse!=null && S.durMouse!=null){
+    mouse=clamp(S.mouse+(A.mouseSuperf?2:0)+(A.mousePinca?1:0)+(A.mouseApoio?1:0)+S.durMouse,0,7);
+  }
+  set('pMouse',mouse);
+  if(S.teclado!=null && S.durTeclado!=null){
+    teclado=clamp(S.teclado+(A.tecDesvio?1:0)+(A.tecAlto?1:0)+(A.tecAlcance?1:0)+(A.tecNaoAj?1:0)+S.durTeclado,0,7);
+  }
+  set('pTeclado',teclado);
+  if(mouse!=null && teclado!=null){ secaoC=TC[mouse][teclado]; }
+  set('pSecaoC',secaoC);
+
+  // ---- Periféricos (B×C) e resultado final ----
+  let periferico=null,grand=null;
+  if(secaoB!=null && secaoC!=null){ periferico=TD[secaoB-1][secaoC-1]; }
+  set('pPeriferico',periferico);
+
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe'), rAcao=document.getElementById('rAcao');
+  if(cadeira==null || periferico==null){
+    document.getElementById('rScore').textContent='—'; document.getElementById('rRisk').textContent='Preencha os campos acima';
+    rAcao.textContent=''; el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return;
+  }
+  grand=TE[cadeira-1][periferico-1];
+
+  // Nível de risco nativo ROSA (Tabela 1 do método)
+  let risco,acao,cor;
+  if(grand===1){risco='Inestimável';acao='Nenhuma ação necessária';cor='#0f7a4d';}
+  else if(grand<=4){risco='Melhorável';acao='Alguns aspectos do posto podem ser melhorados';cor='#e0a800';}
+  else if(grand===5){risco='Alto';acao='É preciso agir';cor='#e8720c';}
+  else if(grand<=8){risco='Muito alto';acao='É preciso agir o mais rápido possível';cor='#b4232a';}
+  else {risco='Extremo';acao='É preciso agir com urgência';cor='#7a1622';}
+
+  // Conversão VOASEG escore ROSA → IE (Quadro 8, corrigido): ≤2→1, 3-4→2, 5→3, 6-7→4, 8-10→5
+  let ie;
+  if(grand<=2) ie=1;
+  else if(grand<=4) ie=2;
+  else if(grand===5) ie=3;
+  else if(grand<=7) ie=4;
+  else ie=5;
+
+  document.getElementById('rScore').textContent=grand;
+  document.getElementById('rRisk').textContent=risco;
+  rAcao.textContent=acao;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: escore '+grand+' → IE '+ie+' (Quadro 8)';
+  rIE.style.display='inline-block';
+  R={grand,risco,acao,ie,cadeira,periferico,secaoB,secaoC,monitor,telefone,mouse,teclado};
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  if(!R){ alert('Preencha a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo ROSA — Posto Administrativo',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Rapid Office Strain Assessment · Sonne, Villalta & Andrews (2012)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Tarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+16,y); y+=9;
+  function lin(a,b){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(a,M+2,y);doc.setFont('helvetica','bold');doc.text(String(b),W-M-2,y,{align:'right'});y+=5.8;}
+  lin('Seção A · Cadeira',R.cadeira);
+  lin('Seção B · Monitor + Telefone',R.secaoB);
+  lin('Seção C · Mouse + Teclado',R.secaoC);
+  lin('Periféricos + Monitor/Telefone',R.periferico);
+  y+=2;
+  const c=[[15,122,68],[224,168,0],[224,168,0],[232,114,12],[122,22,34]][R.ie-1];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,20,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('ROSA '+R.grand,M+6,y+11);
+  doc.setFontSize(9.5);doc.text(R.risco,W-M-6,y+7,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(R.acao,M+6,y+16.5);
+  doc.text('Conversão VOASEG: IE '+R.ie+' (Quadro 8)',W-M-6,y+16.5,{align:'right'});
+  y+=26;
+  doc.setFontSize(7);doc.setTextColor(150);
+  doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo ROSA · a classificação de risco (IE×FeC→NRO→PC) segue a metodologia do usuário',W/2,290,{align:'center'});
+  doc.save('rosa_'+tarefa.replace(/[^\w]/g,'_').slice(0,30)+'.pdf');
+}
+
+// ---------- ec-core ----------
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Preencha a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'rosa',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.grand, risco:R.risco, ie:R.ie, veredito:'ROSA '+R.grand+' · IE '+R.ie });
+  EC.salvouEVoltar('Avaliação ROSA salva no GHE.','Avaliar outro posto');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar ROSA no GHE'); }
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+</script>
+</body>
+</html>

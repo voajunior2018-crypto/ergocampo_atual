@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · KIM-PP — Empurrar e Puxar</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#16233a;--tinta2:#24435c;--ouro:#e8c85a;--linha:#d5dbe3;--papel:#f6f7f9;--branco:#fff;
+    --suave:#61707f;--texto:#1b2431;--verde:#0f7a4d;--rr:11px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:50px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:var(--ouro);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header.top{background:var(--tinta);color:#fff;padding:16px;border-bottom:3px solid var(--ouro)}
+  header.top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:18px;font-weight:600;margin-top:2px}
+  header.top p{font-size:12px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:780px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:var(--rr);padding:14px;margin-bottom:12px}
+  .grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2);font-weight:700;margin:2px 0 10px;border-left:3px solid var(--ouro);padding-left:8px}
+  .q{margin-bottom:12px}
+  .q>label{display:block;font-size:13.5px;font-weight:600;color:var(--texto);margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{flex:1 1 auto;min-width:70px;padding:9px 8px;border:1px solid var(--linha);background:#fff;border-radius:9px;font-size:12.5px;font-family:inherit;color:var(--tinta2);cursor:pointer;line-height:1.25}
+  .opts button.on{background:var(--tinta);color:#fff;border-color:var(--tinta);font-weight:600}
+  .opts.col button{flex:1 1 100%;text-align:left}
+  .campo{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;margin-top:4px}
+  .num{width:100%;font-size:16px;padding:10px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit}
+  select.campo{margin-top:0}
+  .sub{font-size:12px;color:var(--suave);margin-top:5px}
+  .partial{display:flex;justify-content:space-between;font-size:12.5px;color:var(--suave);padding:3px 0;border-top:1px dashed var(--linha)}
+  .partial b{color:var(--tinta)}
+  .partial.tot{margin-top:6px;padding-top:8px;border-top:1px solid var(--linha)}
+  .partial.tot b{font-size:14px}
+  .result{border-radius:14px;padding:18px;text-align:center;color:#fff;margin-top:6px}
+  .result .rt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.92;font-weight:700}
+  .result .rs{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+  .result .rn{font-size:15px;font-weight:700}
+  .result .ra{font-size:12px;margin-top:4px;opacity:.92}
+  .result .rie{font-size:12.5px;margin-top:8px;background:rgba(255,255,255,.18);display:inline-block;padding:3px 12px;border-radius:20px;font-weight:600}
+  .btn{width:100%;background:var(--tinta);color:#fff;border:0;padding:13px;border-radius:var(--rr);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+  .btn.ghe{background:var(--verde)}
+  .btn:active{opacity:.9}
+  .foot{font-size:11px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.6}
+  .ecbanner{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--tinta2);margin-bottom:12px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--texto);padding:6px 0;font-weight:400}
+  .chk input{accent-color:var(--tinta)}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--tinta2);color:#fff;font-size:11px;font-weight:700;cursor:help;margin-left:5px;position:relative;vertical-align:middle;flex:0 0 auto;user-select:none}
+  .help .tip{display:none;position:absolute;left:50%;top:150%;transform:translateX(-50%);width:230px;max-width:74vw;background:#0f1a2e;color:#eaf1f8;font-size:12px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.30);z-index:90;text-align:left;white-space:normal}
+  .help .tip::before{content:'';position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#0f1a2e;border-top:0}
+  .help:hover .tip,.help.show .tip{display:block}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu" id="ecBack">&#8249; Voltar</a>
+<header class="top">
+  <div class="brand">ErgoCampo</div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/kimpp.webp" data-alt="kimpp.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>KIM-PP — Empurrar e Puxar</h1>
+  <p>Método dos Indicadores-Chave (BAuA, v12.5/2019) · carros, transpaleteiras, transportadores · gera laudo em PDF</p></div></div>
+</header>
+
+<div class="wrap">
+  <div id="ecBanner"></div>
+
+  <div class="card">
+    <label style="font-size:12px;font-weight:600;color:var(--tinta2)">Subtarefa avaliada</label>
+    <input id="tarefa" class="campo" placeholder="Ex.: transportar paletes com transpaleteira até a expedição">
+    <div class="sub">Avalie <b>uma subtarefa por vez</b>. Pré-requisito: conhecimento real da tarefa. Escopo: movimentação por força muscular de carrinhos, carros, transpaleteiras, transportadores/pontes aéreas.</div>
+  </div>
+
+  <!-- 1º PASSO: DISTÂNCIA / DURAÇÃO -->
+  <div class="card">
+    <div class="grp">1º passo · Pontos de tempo</div>
+    <div class="q">
+      <label>Base do tempo <span class="help" data-tip="Use a distância total OU a duração total por subtarefa e jornada (carregado + vazio). Velocidade suposta ~0,7 m/s. Interpolação permitida; ponto ≥ 1.">?</span></label>
+      <div class="opts" data-seg="baseTempo" style="margin-bottom:8px">
+        <button data-v="dist">Distância (m)</button>
+        <button data-v="dur">Duração (min)</button>
+      </div>
+      <input id="tempoVal" class="num" type="number" step="1" min="0" placeholder="Ex.: 800 m ou 20 min" oninput="recalc()">
+      <div class="sub" id="tempoHint">Selecione distância ou duração acima.</div>
+    </div>
+    <div class="partial tot"><span>Pontos de tempo</span><b id="pTempo">—</b></div>
+  </div>
+
+  <!-- 2º PASSO: DISPOSITIVO + PESO -->
+  <div class="card">
+    <div class="grp">2º passo · Dispositivo e peso movido</div>
+    <div class="q">
+      <label>Tipo de dispositivo de transporte <span class="help" data-tip="Inclui o peso do próprio dispositivo + carga. Barrows = carrinho de mão, carrinho de carga (diabo), container c/ rodas. Carros com rodízios só giratórios são mais difíceis que fixos/com trava.">?</span></label>
+      <select id="dispositivo" class="campo" onchange="recalc()">
+        <option value="">— selecione —</option>
+        <option value="0">Carrinho de mão (wheelbarrow)</option>
+        <option value="1">Carrinho de carga / diabo (sack truck)</option>
+        <option value="2">Container com rodas</option>
+        <option value="3">Carro — só rodízios giratórios (mais leve)</option>
+        <option value="4">Carro — só rodízios giratórios (mais pesado)</option>
+        <option value="5">Carro — rodízios fixos ou giratórios com trava</option>
+        <option value="6">Transpaleteira manual (pedestrian)</option>
+        <option value="7">Transportador aéreo (monovia)</option>
+        <option value="8">Ponte rolante / talha</option>
+      </select>
+    </div>
+    <div class="q">
+      <label>Peso movido incl. dispositivo — kg <span class="help" data-tip="Peso total movido, incluindo o próprio equipamento de transporte.">?</span></label>
+      <input id="peso" class="num" type="number" step="1" min="0" placeholder="Ex.: 250" oninput="recalc()">
+    </div>
+    <div class="partial"><span>Pontos de peso/dispositivo</span><b id="pPeso">—</b></div>
+    <div class="sub" id="avisoCinza" style="color:#b4232a;display:none"></div>
+  </div>
+
+  <!-- CONDIÇÕES DA VIA -->
+  <div class="card">
+    <div class="grp">2º passo · Condições da via</div>
+    <div class="q">
+      <label>Piso / trajeto <span class="help" data-tip="A pontuação depende do tipo de dispositivo (carrinho de mão, diabo/container, ou carros). O app aplica a coluna certa automaticamente.">?</span></label>
+      <div class="opts col" data-seg="via">
+        <button data-v="0">Nivelado, liso, firme, seco, sem inclinação</button>
+        <button data-v="1">Liso e nivelado com pequenos defeitos, sem inclinação</button>
+        <button data-v="2">Paralelepípedo/asfalto, leve inclinação, meio-fio rebaixado</button>
+        <button data-v="3">Piso rústico, areia dura, leve inclinação, pequenas bordas/soleiras</button>
+        <button data-v="4">Terra/pedra irregular, buracos, sujeira, inclinações, soleiras</button>
+      </div>
+      <div class="sub" id="viaHint"></div>
+    </div>
+    <div class="q">
+      <label style="font-size:12.5px">Inclinações significativas ou escadas (adicional)</label>
+      <div class="opts" data-seg="inclina">
+        <button data-v="0">nenhuma (0)</button>
+        <button data-v="5">2–4° / 4–8% (+5)</button>
+        <button data-v="10">5–10° / 9–18% (+10)</button>
+        <button data-v="25">escadas &gt;10° / 18% (+25)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Condições da via + inclinação</span><b id="pVia">—</b></div>
+  </div>
+
+  <!-- CONDIÇÕES DESFAVORÁVEIS DE TRABALHO -->
+  <div class="card">
+    <div class="grp">2º passo · Condições desfavoráveis de trabalho (Σ IRP, máx. 4)</div>
+    <div class="opts" style="flex-direction:column">
+      <label class="chk"><input type="checkbox" data-uc="3" onchange="recalc()"> Forças iniciais muito elevadas com frequência (dispositivo afunda/enrosca) +3</label>
+      <label class="chk"><input type="checkbox" data-uc="3" onchange="recalc()"> Paradas frequentes COM frenagem +3</label>
+      <label class="chk"><input type="checkbox" data-uc="1" onchange="recalc()"> Paradas frequentes SEM frenagem +1</label>
+      <label class="chk"><input type="checkbox" data-uc="3" onchange="recalc()"> Muitas mudanças de direção/curvas, manobras frequentes +3</label>
+      <label class="chk"><input type="checkbox" data-uc="1" onchange="recalc()"> Carga deve ser posicionada com precisão / trajeto rígido +1</label>
+      <label class="chk"><input type="checkbox" data-uc="2" onchange="recalc()"> Velocidade aumentada (~1,0–1,3 m/s) +2</label>
+    </div>
+    <div class="partial"><span>Σ IRP condições (limitado a 4)</span><b id="pUC">—</b></div>
+  </div>
+
+  <!-- PROPRIEDADES DO DISPOSITIVO -->
+  <div class="card">
+    <div class="grp">2º passo · Propriedades desfavoráveis do dispositivo (Σ IRP, máx. 4)</div>
+    <div class="opts" style="flex-direction:column">
+      <label class="chk"><input type="checkbox" data-pr="2" onchange="recalc()"> Sem pegas/estruturas adequadas para aplicar força +2</label>
+      <label class="chk"><input type="checkbox" data-pr="3" onchange="recalc()"> Sem freio ao dirigir em inclinação &gt;2° (&gt;3%) +3</label>
+      <label class="chk"><input type="checkbox" data-pr="2" onchange="recalc()"> Rodízios inadequados (pequenos p/ piso mole/irregular) +2</label>
+      <label class="chk"><input type="checkbox" data-pr="2" onchange="recalc()"> Rodízios defeituosos (gastos, emperrados, calibragem baixa) +2</label>
+    </div>
+    <div class="partial"><span>Σ IRP dispositivo (limitado a 4)</span><b id="pPr">—</b></div>
+  </div>
+
+  <!-- POSTURA -->
+  <div class="card">
+    <div class="grp">2º passo · Postura / movimento do corpo</div>
+    <div class="q">
+      <div class="opts col" data-seg="postura">
+        <button data-v="3">Tronco ereto/leve inclinação, sem torção; altura de força livre; pernas livres (3)</button>
+        <button data-v="5">Tronco inclinado/leve torção; altura fixa 0,9–1,2 m; predominantemente puxando (5)</button>
+        <button data-v="8">Postura ruim: altura &lt;0,9 ou &gt;1,2 m / força lateral / visão obstruída / pernas travadas / torção frequente (8)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Pontos de postura</span><b id="pPostura">—</b></div>
+  </div>
+
+  <!-- ORGANIZAÇÃO -->
+  <div class="card">
+    <div class="grp">2º passo · Organização do trabalho / distribuição temporal</div>
+    <div class="q">
+      <div class="opts col" data-seg="org">
+        <button data-v="0">Boa — variação frequente da carga física ao longo do dia (0)</button>
+        <button data-v="2">Restrita — pouca variação / picos ocasionais (2)</button>
+        <button data-v="4">Desfavorável — sem variação / picos concentrados (4)</button>
+      </div>
+    </div>
+    <div class="partial"><span>Pontos de organização</span><b id="pOrg">—</b></div>
+  </div>
+
+  <!-- MULTIPLICADORES -->
+  <div class="card">
+    <div class="grp">Ajustes finais</div>
+    <div class="opts" style="flex-direction:column">
+      <label class="chk"><input type="checkbox" id="mulher" onchange="recalc()"> Trabalhadora mulher — multiplica o escore por <b>1,3</b> <span class="help" data-tip="A norma aplica ×1,3 para mulheres, considerando ~2/3 da capacidade física média.">?</span></label>
+      <label class="chk"><input type="checkbox" id="dupla" onchange="recalc()"> Empurrar/puxar em dupla — multiplica por <b>0,7</b></label>
+    </div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="card">
+    <div class="partial"><span>Soma dos indicadores</span><b id="pSoma">—</b></div>
+    <div class="partial"><span>Cálculo</span><b id="pConta">—</b></div>
+    <div id="result" class="result" style="background:#8892a0;margin-top:8px">
+      <div class="rt">Pontuação de risco KIM-PP</div>
+      <div class="rs" id="rScore">—</div>
+      <div class="rn" id="rRisk">Preencha os campos acima</div>
+      <div class="ra" id="rAcao"></div>
+      <div class="rie" id="rIE" style="display:none"></div>
+    </div>
+    <button class="btn ghe" id="btnGhe" style="display:none" onclick="ecSalvarNoGhe()">💾 Salvar no GHE</button>
+    <button class="btn" onclick="gerarPDF()">Gerar laudo (PDF)</button>
+  </div>
+
+  <div class="foot">
+    Método KIM-PP — Key Indicator Method: Pushing and Pulling (BAuA/ASER, v12.5, 04/2019). Faixas de risco 2019: &lt;20 · 20–&lt;50 · 50–&lt;100 · ≥100.<br>
+    ErgoCampo — a conversão em IE e a classificação de risco seguem a metodologia do usuário.
+  </div>
+</div>
+
+<script>
+// ---------- Tabelas oficiais KIM-PP (v12.5/2019) ----------
+// Pontos de tempo — distância (m) e duração (min) compartilham os mesmos pontos
+const DIST=[40,200,400,800,1200,1800,2500,4200,6300,8400,11000,15000,20000];
+const DUR =[1,5,10,20,30,45,60,100,150,210,270,360,480];
+const TRP =[1,1.5,2,2.5,3,3.5,4,5,6,7,8,9,10];
+function tempoPts(v,base){
+  if(v==null||isNaN(v)||v<=0||!base) return null;
+  const esc=base==='dist'?DIST:DUR;
+  if(v<=esc[0]) return 1;
+  if(v>=esc[esc.length-1]) return 10;
+  for(let i=0;i<esc.length-1;i++){
+    if(v>=esc[i]&&v<=esc[i+1]){
+      const t=(v-esc[i])/(esc[i+1]-esc[i]);
+      return Math.round((TRP[i]+t*(TRP[i+1]-TRP[i]))*10)/10;
+    }
+  }
+  return 10;
+}
+// Matriz peso × dispositivo (10 faixas × 9 colunas). null = cinza (não mover com segurança)
+const G=null;
+const FAIXAS=[50,100,200,300,400,600,800,1000,1300,Infinity]; // limite superior de cada faixa
+const MATRIZ=[
+ [3,   2,  2.5, 2.5, 3,  1,  1,  1,  2  ],
+ [5,   3,  4,   3,   4,  1,  1,  1,  2.5],
+ [10,  6,  7,   4,   6,  2,  1.5,1.5,3.5],
+ [50,  12, 50,  5,   8,  3,  2,  2,  4.5],
+ [G,   50, G,   7,   12, 4,  3,  2.5,6  ],
+ [G,   G,  G,   12,  50, 6,  5,  4,  10 ],
+ [G,   G,  G,   50,  G,  10, 8,  7,  15 ],
+ [100, 100,100, G,   G,  15, 12, 10, 50 ],
+ [G,   G,  G,   100, 100,50, 50, 20, 100],
+ [G,   G,  G,   G,   G,  100,100,50, 100]
+];
+function faixaPeso(kg){
+  if(kg==null||isNaN(kg)||kg<=0) return null;
+  for(let i=0;i<FAIXAS.length;i++){ if(kg<=FAIXAS[i]) return i; }
+  return FAIXAS.length-1;
+}
+// Condições da via: valor depende do grupo do dispositivo
+// coluna 0 = carrinho de mão; coluna 1 = diabo/container; coluna 2 = carros (demais)
+// linhas correspondem aos data-v 0..4
+const VIA=[
+ [0,0,0],
+ [0,0,1],
+ [0,1,2],
+ [1,2,3],
+ [3,5,6]
+];
+function grupoVia(disp){
+  if(disp===0) return 0;          // carrinho de mão
+  if(disp===1||disp===2) return 1;// diabo / container
+  return 2;                        // carros e demais
+}
+
+const S={baseTempo:null,via:null,inclina:0,postura:null,org:null};
+let R=null;
+
+// tooltips
+document.querySelectorAll('.help').forEach(hp=>{
+  const t=hp.getAttribute('data-tip')||''; hp.textContent='?';
+  const tip=document.createElement('span'); tip.className='tip'; tip.textContent=t; hp.appendChild(tip);
+  hp.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    const ab=hp.classList.contains('show');
+    document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));
+    if(!ab) hp.classList.add('show'); });
+});
+document.addEventListener('click',()=>{document.querySelectorAll('.help.show').forEach(x=>x.classList.remove('show'));});
+
+document.querySelectorAll('.opts[data-seg]').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{ g.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+      S[g.dataset.seg]=(g.dataset.seg==='baseTempo')?b.dataset.v:parseFloat(b.dataset.v);
+      if(g.dataset.seg==='baseTempo'){
+        document.getElementById('tempoHint').textContent = b.dataset.v==='dist'
+          ? 'Distância total por jornada, carregado + vazio (m).'
+          : 'Duração total de empurrar/puxar por jornada (min).';
+      }
+      recalc(); });
+  });
+});
+
+function recalc(){
+  const set=(id,v)=>document.getElementById(id).textContent=(v==null?'—':v);
+  const tempoVal=parseFloat(document.getElementById('tempoVal').value);
+  const disp=document.getElementById('dispositivo').value===''?null:parseInt(document.getElementById('dispositivo').value);
+  const peso=parseFloat(document.getElementById('peso').value);
+
+  const tempo=tempoPts(tempoVal,S.baseTempo); set('pTempo',tempo);
+
+  // peso/dispositivo
+  let pesoPts=null, cinza=false;
+  const fp=faixaPeso(peso);
+  if(disp!=null && fp!=null){
+    const cel=MATRIZ[fp][disp];
+    if(cel===G){ cinza=true; }
+    else pesoPts=cel;
+  }
+  set('pPeso',pesoPts);
+  const avisoCinza=document.getElementById('avisoCinza');
+  if(cinza){ avisoCinza.style.display='block'; avisoCinza.textContent='⚠️ Este peso não pode ser movido com segurança neste dispositivo (campo cinza da norma). Revise o meio de transporte.'; }
+  else avisoCinza.style.display='none';
+
+  // via (depende do grupo do dispositivo)
+  let viaPts=null;
+  if(S.via!=null && disp!=null){
+    const g=grupoVia(disp);
+    viaPts=VIA[S.via][g]+(S.inclina||0);
+    document.getElementById('viaHint').textContent =
+      'Coluna aplicada: '+(g===0?'carrinho de mão':g===1?'diabo/container':'carros/demais')+'.';
+  }
+  set('pVia',viaPts);
+
+  // Σ IRP condições (máx 4)
+  let uc=0;
+  document.querySelectorAll('input[data-uc]').forEach(c=>{ if(c.checked) uc+=parseFloat(c.dataset.uc); });
+  uc=Math.min(uc,4);
+  set('pUC',uc);
+
+  // Σ IRP propriedades (máx 4)
+  let pr=0;
+  document.querySelectorAll('input[data-pr]').forEach(c=>{ if(c.checked) pr+=parseFloat(c.dataset.pr); });
+  pr=Math.min(pr,4);
+  set('pPr',pr);
+
+  set('pPostura',S.postura);
+  set('pOrg',S.org);
+
+  const mulher=document.getElementById('mulher').checked;
+  const dupla=document.getElementById('dupla').checked;
+
+  const el=document.getElementById('result'), rIE=document.getElementById('rIE'), btn=document.getElementById('btnGhe'), rAcao=document.getElementById('rAcao');
+  const faltando=(tempo==null||pesoPts==null||viaPts==null||S.postura==null||S.org==null);
+  if(faltando){
+    set('pSoma',null); set('pConta',null);
+    document.getElementById('rScore').textContent='—';
+    document.getElementById('rRisk').textContent=cinza?'Peso inviável neste dispositivo':'Preencha os campos acima';
+    rAcao.textContent=''; el.style.background='#8892a0'; rIE.style.display='none'; btn.style.display='none'; R=null; return;
+  }
+  const soma=pesoPts+viaPts+uc+pr+S.postura+S.org;
+  set('pSoma',soma);
+  let score=tempo*soma;
+  let conta=tempo+' × '+soma;
+  if(mulher){ score*=1.3; conta+=' × 1,3'; }
+  if(dupla){ score*=0.7; conta+=' × 0,7'; }
+  score=Math.round(score*10)/10;
+  set('pConta',conta+' = '+score);
+
+  let risco,acao,cor,nivel;
+  if(score<20){nivel=1;risco='Risco 1 · baixo';acao='Sobrecarga improvável. Sem ação necessária.';cor='#0f7a4d';}
+  else if(score<50){nivel=2;risco='Risco 2 · ligeiramente aumentado';acao='Possível para pessoas menos resilientes. Redesenho pode ajudar.';cor='#e0a800';}
+  else if(score<100){nivel=3;risco='Risco 3 · substancialmente aumentado';acao='Possível para pessoas normalmente resilientes. Redesenho deve ser considerado.';cor='#e8720c';}
+  else {nivel=4;risco='Risco 4 · alto';acao='Sobrecarga provável. Redesenho do posto é necessário.';cor='#b4232a';}
+
+  const ie=[1,3,4,5][nivel-1];
+
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rRisk').textContent=risco;
+  rAcao.textContent=acao;
+  el.style.background=cor;
+  rIE.textContent='Conversão VOASEG: '+score+' pts → IE '+ie+' (Quadro 8 · faixas 2019)';
+  rIE.style.display='inline-block';
+  R={score,nivel,risco,acao,ie,tempo,soma,pesoPts,viaPts,uc,pr,postura:S.postura,org:S.org,mulher,dupla};
+  btn.style.display=(window.EC&&EC.ctxId&&EC.ctxId())?'block':'none';
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  if(!R){ alert('Preencha a avaliação antes de gerar o laudo.'); return; }
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const {jsPDF}=window.jspdf; const doc=new jsPDF('p','mm','a4'); const W=210,M=16; let y=34;
+  const brand=(function(){try{return JSON.parse(localStorage.getItem('ec_brand')||'{}')}catch(e){return{}}})();
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(169,189,212);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text((brand.nome||'ERGOCAMPO').toUpperCase(),M,11);
+  try{if(brand.logo){var f=brand.logo.indexOf('image/png')>-1?'PNG':'JPEG',h=13,a=brand.logoAsp||3,w=h*a;if(w>48){w=48;h=w/a;}doc.addImage(brand.logo,f,W-M-w,(26-h)/2,w,h);}}catch(e){}
+  doc.setTextColor(255);doc.setFontSize(14);doc.text('Laudo KIM-PP — Empurrar e Puxar',M,19);
+  doc.setTextColor(195,209,226);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Key Indicator Method · BAuA/ASER v12.5 (2019)',M,24);
+  const tarefa=(document.getElementById('tarefa').value||'—').trim();
+  doc.setTextColor(46,75,107);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Subtarefa: ',M,y);
+  doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(tarefa,M+22,y); y+=9;
+  function lin(a,b){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(a,M+2,y);doc.setFont('helvetica','bold');doc.text(String(b),W-M-2,y,{align:'right'});y+=5.6;}
+  lin('Peso / dispositivo',R.pesoPts);
+  lin('Condições da via',R.viaPts);
+  lin('Condições desfavoráveis (Σ IRP)',R.uc);
+  lin('Propriedades do dispositivo (Σ IRP)',R.pr);
+  lin('Postura corporal',R.postura);
+  lin('Organização / distribuição temporal',R.org);
+  lin('Soma dos indicadores',R.soma);
+  lin('Pontos de tempo',R.tempo);
+  if(R.mulher) lin('Fator mulher','× 1,3');
+  if(R.dupla) lin('Fator dupla','× 0,7');
+  y+=2;
+  const c=[[15,122,68],[224,168,0],[232,114,12],[180,35,42]][R.nivel-1];
+  doc.setFillColor(c[0],c[1],c[2]);doc.roundedRect(M,y,W-2*M,20,2,2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(String(R.score)+' pts',M+6,y+11);
+  doc.setFontSize(9.5);doc.text(R.risco,W-M-6,y+7,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(R.acao,M+6,y+16.5,{maxWidth:110});
+  doc.text('Conversão VOASEG: IE '+R.ie,W-M-6,y+16.5,{align:'right'});
+  y+=26;
+  doc.setFontSize(7);doc.setTextColor(150);
+  doc.text((brand.nome||'ErgoCampo')+(brand.reg?' · '+brand.reg:'')+' · Laudo KIM-PP (2019) · a classificação de risco (IE×FeC→NRO→PC) segue a metodologia do usuário',W/2,290,{align:'center'});
+  doc.save('kim_pp_'+tarefa.replace(/[^\w]/g,'_').slice(0,30)+'.pdf');
+}
+
+// ---------- ec-core ----------
+window.ecSalvarNoGhe=function(){
+  if(!R){ alert('Preencha a avaliação antes de salvar no GHE.'); return; }
+  const t=document.getElementById('tarefa');
+  EC.salvarResultado(EC.ctxId(),'kimpp',{ tarefa:(t&&t.value?t.value.trim():'—'),
+    escore:R.score, nivel:R.nivel, risco:R.risco, ie:R.ie,
+    veredito:'KIM-PP '+R.score+' pts · Risco '+R.nivel+' · IE '+R.ie });
+  EC.salvouEVoltar('Avaliação KIM-PP salva no GHE.','Registrar outra subatividade');
+};
+(function(){
+  if(!window.EC) return;
+  const c=EC.aplicarContexto?EC.aplicarContexto({tarefa:'tarefa'}):null;
+  if(c && EC.faixaContexto){ EC.faixaContexto(c,'💾 Salvar KIM-PP no GHE'); }
+  const ctx=EC.ctxId&&EC.ctxId();
+  if(ctx){ const g=EC.findGhe?EC.findGhe(ctx):null; const nome=g&&g.ghe?g.ghe.nome:'';
+    document.getElementById('ecBanner').innerHTML='<div class="ecbanner">📌 Avaliando no contexto do GHE: <b>'+(EC.esc?EC.esc(nome):nome)+'</b>.</div>'; }
+})();
+</script>
+</body>
+</html>

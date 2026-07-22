@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+
+<title>ErgoCampo · Avaliação de Iluminância (NHO 11)</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{
+    --tinta:#16233a;      /* azul-petróleo escuro */
+    --tinta2:#2e4b6b;
+    --aco:#5b6b7f;
+    --linha:#d5dbe3;
+    --papel:#f6f7f9;
+    --branco:#ffffff;
+    --amarelo:#fdf4d8;
+    --amarelo-b:#e8c85a;
+    --verde:#0f7a4d;
+    --verde-bg:#e6f3ec;
+    --vermelho:#b4232a;
+    --vermelho-bg:#fbeaea;
+    --texto:#1b2431;
+    --suave:#61707f;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--papel);color:var(--texto);line-height:1.5;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+  header.top{
+    background:var(--tinta);color:#fff;padding:20px 16px;margin-bottom:20px;
+    border-bottom:3px solid var(--amarelo-b);
+  }
+  header.top .inner{max-width:760px;margin:0 auto}
+  .brand{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:20px;font-weight:600;margin-top:2px}
+  header.top p{font-size:13px;color:#c3d1e2;margin-top:3px}
+
+  section.card{
+    background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);
+    padding:18px;margin-bottom:16px;
+  }
+  .step{
+    display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  }
+  .step .n{
+    flex:0 0 auto;width:26px;height:26px;border-radius:50%;
+    background:var(--tinta);color:#fff;font-size:13px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .step h2{font-size:16px;font-weight:600;color:var(--tinta)}
+  .hint{font-size:12.5px;color:var(--suave);margin:-6px 0 12px 36px}
+
+  label.f{display:block;font-size:12.5px;font-weight:600;color:var(--tinta2);margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;font-size:15px;font-family:inherit;color:var(--texto);
+    padding:9px 11px;border:1px solid var(--linha);border-radius:8px;background:var(--branco);
+  }
+  input[type=number]{background:var(--amarelo);border-color:var(--amarelo-b)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--tinta2);outline-offset:0;border-color:var(--tinta2)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+
+  .prelim-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 0;border-bottom:1px solid var(--linha);font-size:13.5px;
+  }
+  .prelim-row:last-child{border-bottom:none}
+  .prelim-row .q{flex:1}
+  .toggle{display:flex;border:1px solid var(--linha);border-radius:7px;overflow:hidden;flex:0 0 auto}
+  .toggle button{
+    border:none;background:var(--branco);padding:6px 12px;font-size:12.5px;font-weight:600;
+    color:var(--suave);cursor:pointer;font-family:inherit;
+  }
+  .toggle button.on-s{background:var(--verde);color:#fff}
+  .toggle button.on-n{background:var(--aco);color:#fff}
+  .toggle button.on-ok{background:var(--verde);color:#fff}
+  .toggle button.on-bad{background:var(--vermelho);color:#fff}
+  .prelim-aviso{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600}
+  .prelim-aviso.ok{background:var(--verde-bg);color:var(--verde)}
+  .prelim-aviso.bad{background:var(--vermelho-bg);color:var(--vermelho)}
+
+  .modelo-desc{
+    font-size:12.5px;color:var(--suave);background:var(--papel);
+    border-radius:8px;padding:10px 12px;margin-top:8px;
+  }
+  .pts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
+  .pt{display:flex;flex-direction:column}
+  .pt span{font-size:11px;color:var(--suave);margin-bottom:2px;font-weight:600}
+  .grp-title{font-size:13px;font-weight:600;color:var(--tinta2);margin:14px 0 2px}
+  .grp-avg{font-size:12.5px;color:var(--verde);font-weight:600;margin-top:4px}
+
+  table.postos{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  table.postos th{background:var(--tinta);color:#fff;font-weight:600;padding:7px 8px;text-align:left;font-size:12px}
+  table.postos td{border:1px solid var(--linha);padding:4px 6px}
+  table.postos input{border:none;background:var(--amarelo);border-radius:6px}
+  table.postos td.result{text-align:center;font-weight:600}
+  .difok{font-size:10.5px;font-weight:600;color:var(--verde);margin-top:2px}
+  .difno{font-size:10.5px;font-weight:600;color:var(--vermelho);margin-top:2px}
+  .btn-add{
+    margin-top:10px;background:var(--papel);border:1px dashed var(--aco);color:var(--tinta2);
+    padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+  }
+
+  .imed{background:var(--tinta);color:#fff;border-radius:var(--r);padding:16px;text-align:center;margin-top:6px}
+  .imed .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a9bdd4}
+  .imed .val{font-size:30px;font-weight:700;margin-top:2px}
+  .imed .val small{font-size:15px;font-weight:600;color:#c3d1e2}
+
+  .crit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--linha)}
+  .crit:last-child{border-bottom:none}
+  .crit .desc{font-size:13.5px;flex:1}
+  .crit .desc b{color:var(--tinta)}
+  .crit .val{font-size:13px;color:var(--suave);white-space:nowrap}
+  .badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+  .b-ok{background:var(--verde-bg);color:var(--verde)}
+  .b-no{background:var(--vermelho-bg);color:var(--vermelho)}
+  .b-na{background:var(--papel);color:var(--suave)}
+
+  .veredito{border-radius:var(--r);padding:18px;text-align:center;margin-top:8px;border:2px solid}
+  .veredito.ok{background:var(--verde-bg);border-color:var(--verde)}
+  .veredito.no{background:var(--vermelho-bg);border-color:var(--vermelho)}
+  .veredito .t{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+  .veredito .r{font-size:26px;font-weight:700;margin-top:2px}
+  .veredito.ok .r{color:var(--verde)}
+  .veredito.no .r{color:var(--vermelho)}
+
+  .manual-check{font-size:13px;color:var(--texto);padding:7px 0;display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--linha)}
+  .manual-check:last-child{border:none}
+  .manual-check input{width:18px;height:18px;flex:0 0 auto;margin-top:1px;accent-color:var(--tinta)}
+
+  .vnota{font-size:12px;margin-top:6px;color:var(--suave);line-height:1.4}
+  .manual-row{padding:10px 0;border-bottom:1px solid var(--linha)}
+  .manual-row:last-child{border:none}
+  .manual-row .mq{font-size:13px;margin-bottom:7px}
+  .tri{display:flex;gap:6px;flex-wrap:wrap}
+  .tri button{
+    border:1px solid var(--linha);background:var(--branco);padding:6px 12px;border-radius:7px;
+    font-size:12px;font-weight:600;color:var(--suave);cursor:pointer;font-family:inherit;flex:1;min-width:74px;
+  }
+  .tri button.on-ok{background:var(--verde);color:#fff;border-color:var(--verde)}
+  .tri button.on-no{background:var(--vermelho);color:#fff;border-color:var(--vermelho)}
+  .tri button.on-na{background:var(--aco);color:#fff;border-color:var(--aco)}
+
+  .actions{position:sticky;bottom:0;background:var(--papel);padding:14px 0;margin-top:8px}
+  .btn-pdf{
+    width:100%;background:var(--tinta);color:#fff;border:none;padding:15px;border-radius:var(--r);
+    font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;
+  }
+  .btn-pdf:active{background:var(--tinta2)}
+  .btn-ghost{width:100%;background:none;border:1px solid var(--linha);color:var(--suave);padding:10px;border-radius:8px;font-size:13px;margin-top:8px;cursor:pointer;font-family:inherit}
+  .foot{font-size:11.5px;color:var(--suave);text-align:center;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:#e8c85a;text-decoration:none;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;padding:9px 16px;letter-spacing:.02em;border-bottom:1px solid rgba(255,255,255,.10)"><span style="font-size:15px;line-height:1">‹</span> Menu ErgoCampo</a>
+<header class="top">
+  <div class="inner">
+    <div class="brand">ErgoCampo</div>
+    <div style="display:flex;align-items:center;gap:12px"><img src="img/iluminancia.webp" data-alt="iluminancia.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>Avaliação de Iluminância</h1>
+    <p>Cálculo de conformidade conforme NHO 11 · gera laudo em PDF</p></div></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 1 IDENTIFICACAO -->
+  <section class="card">
+    <div class="step"><div class="n">1</div><h2>Identificação</h2></div>
+    <div class="grid2">
+      <div><label class="f">Empresa</label><input type="text" id="empresa" style="background:#fff;border-color:var(--linha)"></div>
+      <div><label class="f">CNPJ</label><input type="text" id="cnpj" style="background:#fff;border-color:var(--linha)"></div>
+    </div>
+    <label class="f">Setor / ambiente avaliado</label><input type="text" id="setor" style="background:#fff;border-color:var(--linha)">
+    <label class="f">Atividade principal do setor</label><input type="text" id="atividade" style="background:#fff;border-color:var(--linha)">
+    <div class="grid2">
+      <div><label class="f">Data</label><input type="text" id="data" placeholder="__/__/____" style="background:#fff;border-color:var(--linha)"></div>
+      <div><label class="f">Período</label>
+        <select id="periodo" style="background:#fff;border-color:var(--linha)"><option>Diurno</option><option>Noturno</option></select>
+      </div>
+    </div>
+    <label class="f">Condição de medição</label><input type="text" id="condicao" placeholder="Ex.: cortinas fechadas (luz natural bloqueada)" style="background:#fff;border-color:var(--linha)">
+    <div class="grid2">
+      <div><label class="f">Responsável técnico</label><input type="text" id="resp" style="background:#fff;border-color:var(--linha)"></div>
+      <div><label class="f">Registro profissional</label><input type="text" id="registro" style="background:#fff;border-color:var(--linha)"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="f">Luxímetro (marca/modelo)</label><input type="text" id="lux" style="background:#fff;border-color:var(--linha)"></div>
+      <div><label class="f">Nº certificado de calibração</label><input type="text" id="cert" style="background:#fff;border-color:var(--linha)"></div>
+    </div>
+    <label class="f">Tipo de lâmpada</label>
+    <select id="lampada" onchange="alertaLampada()" style="background:#fff;border-color:var(--linha)">
+      <option value="">— selecione —</option>
+      <option value="LED">LED</option>
+      <option value="Fluorescente">Fluorescente</option>
+      <option value="Fluorescente compacta">Fluorescente compacta</option>
+      <option value="Vapor de sódio">Vapor de sódio</option>
+      <option value="Vapor metálico">Vapor metálico (multivapor)</option>
+      <option value="Vapor de mercúrio">Vapor de mercúrio</option>
+      <option value="Incandescente">Incandescente / halógena</option>
+      <option value="Mista">Mista</option>
+      <option value="Outra">Outra</option>
+    </select>
+    <div id="lampAlerta" style="display:none;font-size:12.5px;margin-top:8px;padding:10px 12px;border-radius:8px"></div>
+  </section>
+
+  <!-- 2 PRELIMINAR -->
+  <section class="card">
+    <div class="step"><div class="n">2</div><h2>Avaliação preliminar</h2></div>
+    <div class="hint">Observe o ambiente antes de medir. Marque S (sim) ou N (não).</div>
+    <div id="prelim"></div>
+    <div id="prelimAviso" class="prelim-aviso" style="display:none"></div>
+  </section>
+
+  <!-- 3 MEDIA DO AMBIENTE -->
+  <section class="card">
+    <div class="step"><div class="n">3</div><h2>Média do ambiente</h2></div>
+    <div class="hint">Escolha o modelo que se parece com a disposição das luminárias no teto.</div>
+    <label class="f">Modelo de cálculo (Anexo 1)</label>
+    <select id="modelo" onchange="montarModelo()">
+      <option value="1">Modelo 1 — padrão regular, 2+ fileiras</option>
+      <option value="2">Modelo 2 — luminária central única</option>
+      <option value="3">Modelo 3 — linha única de luminárias</option>
+      <option value="4">Modelo 4 — 2+ linhas contínuas</option>
+      <option value="5">Modelo 5 — uma linha contínua</option>
+      <option value="6">Modelo 6 — teto luminoso / indireta</option>
+    </select>
+    <div class="modelo-desc" id="modeloDesc"></div>
+    <div id="modeloParams"></div>
+    <div id="modeloPontos"></div>
+    <div class="imed">
+      <div class="lbl">Iluminância média do ambiente (I)</div>
+      <div class="val"><span id="imValor">—</span> <small>lux</small></div>
+    </div>
+  </section>
+
+  <!-- 4 POSTOS -->
+  <section class="card">
+    <div class="step"><div class="n">4</div><h2>Postos de trabalho</h2></div>
+    <div class="hint">Meça sobre a tarefa de cada posto. O veredito por posto é automático.</div>
+    <label class="f">Ambiente / atividade (Quadro 1 — NHO 11 / NBR ISO CIE 8995-1)</label>
+    <select id="ambQ1" onchange="aplicaAmbQ1()" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid var(--linha);border-radius:10px;background:#fff;font-size:14px;margin-bottom:8px">
+      <option value="">— selecione o ambiente (preenche o mínimo) —</option>
+      <option value="500|80|Escritório — escrever, teclar, ler, processar dados">Escritório — escrever/teclar/ler/processar dados · 500 lx</option>
+      <option value="300|80|Escritório — arquivamento, cópia, circulação">Escritório — arquivamento/cópia · 300 lx</option>
+      <option value="500|80|Sala de reunião / conferência">Sala de reunião/conferência · 500 lx</option>
+      <option value="300|80|Recepção">Recepção · 300 lx</option>
+      <option value="500|80|Estação CAD / desenho técnico">CAD/desenho técnico · 500 lx</option>
+      <option value="100|60|Almoxarifado / depósito — estocagem">Almoxarifado/depósito — estocagem · 100 lx</option>
+      <option value="300|80|Expedição / embalagem">Expedição/embalagem · 300 lx</option>
+      <option value="100|40|Corredores e áreas de circulação">Corredores/circulação · 100 lx</option>
+      <option value="150|40|Escadas">Escadas · 150 lx</option>
+      <option value="300|80|Indústria — montagem grosseira">Indústria — montagem grosseira · 300 lx</option>
+      <option value="500|80|Indústria — montagem média / bancada">Indústria — montagem média/bancada · 500 lx</option>
+      <option value="750|80|Indústria — montagem fina">Indústria — montagem fina · 750 lx</option>
+      <option value="500|80|Cozinha">Cozinha · 500 lx</option>
+      <option value="200|80|Sanitários / vestiários">Sanitários/vestiários · 200 lx</option>
+      <option value="500|80|Laboratório">Laboratório · 500 lx</option>
+      <option value="300|80|Sala de aula (geral)">Sala de aula (geral) · 300 lx</option>
+      <option value="300|80|Área de vendas / comércio">Área de vendas/comércio · 300 lx</option>
+      <option value="outro">Outro — digitar da norma (consulte o Quadro 1)</option>
+    </select>
+    <label class="f">Valor mínimo do Quadro 1 para a atividade (lux)</label>
+    <input type="number" id="quadro1" value="500" oninput="calcular()">
+    <div class="hint" id="q1hint">O mínimo depende do AMBIENTE/ATIVIDADE (piso, não teto): escritório exige 500 lx; um depósito, 100 lx. Se o ambiente não está na lista, consulte o Quadro 1 completo (NHO 11 / NBR ISO CIE 8995-1) e digite o valor. IRC mínimo indicado ao selecionar.</div>
+    <table class="postos">
+      <thead><tr><th>Posto / colaborador</th><th style="width:96px">Lux medido</th><th style="width:96px">Situação</th></tr></thead>
+      <tbody id="postosBody"></tbody>
+    </table>
+    <button class="btn-add" onclick="addPosto()">+ Adicionar posto</button>
+    <div id="minInfo" style="font-size:12.5px;color:var(--suave);margin-top:12px"></div>
+  </section>
+
+  <!-- 5 RESULTADO -->
+  <section class="card">
+    <div class="step"><div class="n">5</div><h2>Resultado</h2></div>
+    <div id="criterios"></div>
+    <div class="veredito" id="veredito"><div class="t">Veredito do ambiente</div><div class="r" id="veredR">—</div><div class="vnota" id="veredNota"></div></div>
+
+    <div style="margin-top:16px">
+      <div class="grp-title">Critérios verificados manualmente (marque)</div>
+      <div id="manuais"></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn-pdf" onclick="gerarPDF()">Gerar laudo em PDF</button>
+    <button class="btn-ghost" onclick="limpar()">Limpar tudo</button>
+  </div>
+
+  <div class="foot">
+    Base: NHO 11 (Fundacentro, 2018). Exigibilidade legal pela NR-17.<br>
+    Ferramenta de apoio ErgoCampo. Funciona offline.
+  </div>
+</div>
+
+<script>
+// ---------- avaliação preliminar ----------
+// cada item: [pergunta, respostaBoa] — respostaBoa = a resposta que indica que ESTÁ OK
+const PRELIM = [
+  ["Há ofuscamento (reflexo na tela/bancada)?", "N"],
+  ["Há cintilação (a luz pisca)?", "N"],
+  ["Há efeito estroboscópico?", "N"],
+  ["Há sombras excessivas sobre a tarefa?", "N"],
+  ["Há reflexão veladora reduzindo o contraste?", "N"],
+  ["A aparência da cor da luz é adequada?", "S"],
+  ["Há lâmpadas queimadas/sujas/no fim da vida?", "N"],
+  ["A luz natural provoca efeito indesejável?", "N"]
+];
+const prelimState = {};
+function montarPrelim(){
+  const box=document.getElementById('prelim');
+  PRELIM.forEach(([q,boa],i)=>{
+    const row=document.createElement('div');row.className='prelim-row';
+    row.innerHTML=`<div class="q">${q}</div>
+      <div class="toggle">
+        <button id="ps${i}" onclick="setPrelim(${i},'S')">S</button>
+        <button id="pn${i}" onclick="setPrelim(${i},'N')">N</button>
+      </div>`;
+    box.appendChild(row);
+  });
+}
+function setPrelim(i,v){
+  prelimState[i]=v;
+  const boa=PRELIM[i][1];
+  // a resposta escolhida fica verde se for a "boa", vermelha se for a "ruim"
+  const sEl=document.getElementById('ps'+i), nEl=document.getElementById('pn'+i);
+  sEl.className=''; nEl.className='';
+  const alvo = v==='S'?sEl:nEl;
+  alvo.className = (v===boa)?'on-ok':'on-bad';
+  calcular();
+}
+
+// ---------- modelos ----------
+const MODELOS = {
+  '1':{desc:'Padrão regular em duas ou mais fileiras. Meça: R (8 pontos centrais), Q (4 pontos), T (4 pontos), P (2 cantos opostos).',
+       params:[['N','luminárias por fila',4],['M','número de filas',3]],
+       grupos:[['R','centro da sala',8],['Q','paredes cima/baixo',4],['T','paredes laterais',4],['P','cantos opostos',2]],
+       formula:(g,p)=>{const N=p.N,M=p.M; if(!N||!M)return null;
+         return (g.R*(N-1)*(M-1)+g.Q*(N-1)+g.T*(M-1)+g.P)/(N*M);}},
+  '2':{desc:'Uma luminária central. Meça 4 pontos (p1–p4). A média é a média aritmética deles.',
+       params:[], grupos:[['P','pontos p1–p4',4]],
+       formula:(g,p)=>g.P},
+  '3':{desc:'Linha única de luminárias (pontos discretos). Meça Q (8 pontos) e P (2 pontos).',
+       params:[['N','quantidade de luminárias',4]],
+       grupos:[['Q','entre luminárias',8],['P','extremidades',2]],
+       formula:(g,p)=>{const N=p.N; if(!N)return null; return (g.Q*(N-1)+g.P)/N;}},
+  '4':{desc:'Duas ou mais linhas contínuas. Meça R (4), Q (2), T (4) e P (2).',
+       params:[['N','luminárias por fila',4],['M','número de filas',3]],
+       grupos:[['R','centro',4],['Q','extremidade',2],['T','lateral',4],['P','cantos',2]],
+       formula:(g,p)=>{const N=p.N,M=p.M; if(!N||!M)return null;
+         return (g.R*N*(M-1)+g.Q*N+g.T*(M-1)+g.P)/(M*(N+1));}},
+  '5':{desc:'Uma linha contínua de luminárias. Meça Q (6 pontos) e P (2 pontos).',
+       params:[['N','quantidade de luminárias',4]],
+       grupos:[['Q','ao longo da linha',6],['P','extremidades',2]],
+       formula:(g,p)=>{const N=p.N; if(!N)return null; return (g.Q*N+g.P)/(N+1);}},
+  '6':{desc:'Teto luminoso / iluminação indireta. Meça R (4), Q (2), T (2), P (2). Informe largura (W) e comprimento (L) da sala em metros.',
+       params:[['W','largura da sala (m)',6],['L','comprimento da sala (m)',8]],
+       grupos:[['R','centro',4],['Q','longitudinal',2],['T','transversal',2],['P','cantos',2]],
+       formula:(g,p)=>{const W=p.W,L=p.L; if(!W||!L)return null;
+         return (g.R*(L-8)*(W-8)+8*g.Q*(L-8)+8*g.T*(W-8)+64*g.P)/(W*L);}}
+};
+let modeloAtual='1';
+
+function montarModelo(){
+  modeloAtual=document.getElementById('modelo').value;
+  const m=MODELOS[modeloAtual];
+  document.getElementById('modeloDesc').textContent=m.desc;
+  // params
+  const pbox=document.getElementById('modeloParams');pbox.innerHTML='';
+  if(m.params.length){
+    const g=document.createElement('div');g.className='grid2';
+    m.params.forEach(([k,lbl,def])=>{
+      const d=document.createElement('div');
+      d.innerHTML=`<label class="f">${k} — ${lbl}</label><input type="number" id="par_${k}" value="${def}" oninput="calcular()">`;
+      g.appendChild(d);
+    });
+    pbox.appendChild(g);
+  }
+  // pontos por grupo
+  const gbox=document.getElementById('modeloPontos');gbox.innerHTML='';
+  m.grupos.forEach(([gid,lbl,n])=>{
+    const title=document.createElement('div');title.className='grp-title';
+    title.textContent=`${gid} — ${lbl} (${n} ponto${n>1?'s':''})`;
+    gbox.appendChild(title);
+    const grid=document.createElement('div');grid.className='pts-grid';
+    for(let i=1;i<=n;i++){
+      const c=document.createElement('div');c.className='pt';
+      c.innerHTML=`<span>${gid.toLowerCase()}${i}</span><input type="number" data-grp="${gid}" oninput="calcular()">`;
+      grid.appendChild(c);
+    }
+    gbox.appendChild(grid);
+    const avg=document.createElement('div');avg.className='grp-avg';avg.id='avg_'+gid;avg.textContent='média '+gid+': —';
+    gbox.appendChild(avg);
+  });
+  calcular();
+}
+
+function mediaGrupo(gid){
+  const inputs=document.querySelectorAll(`input[data-grp="${gid}"]`);
+  let soma=0,cont=0;
+  inputs.forEach(inp=>{const v=parseFloat(inp.value); if(!isNaN(v)){soma+=v;cont++;}});
+  return cont?soma/cont:null;
+}
+
+// ---------- postos ----------
+let postoId=0;
+function addPosto(nome=''){
+  postoId++;
+  const tr=document.createElement('tr');tr.id='posto'+postoId;
+  tr.innerHTML=`<td><input type="text" value="${nome}" style="background:#fff"></td>
+    <td><input type="number" data-posto="1" oninput="calcular()"></td>
+    <td class="result" id="pr${postoId}">—</td>`;
+  document.getElementById('postosBody').appendChild(tr);
+}
+
+// ---------- cálculo central ----------
+let ultimo={};
+function aplicaAmbQ1(){
+  const v=document.getElementById('ambQ1').value;
+  if(!v||v==='outro'){ if(v==='outro'){document.getElementById('quadro1').focus();} calcular(); return; }
+  const [lx,irc,nome]=v.split('|');
+  document.getElementById('quadro1').value=lx;
+  const st=document.getElementById('setor'); if(st&&!st.value) st.value=nome;
+  document.getElementById('q1hint').innerHTML='<b>'+nome+'</b>: mínimo <b>'+lx+' lx</b> · IRC mínimo <b>'+irc+'</b> (Quadro 1 — NHO 11 / NBR ISO CIE 8995-1). Este é o piso do ambiente; a tolerância de 10% e a regra dos 70% da média o app aplica sozinho.';
+  calcular();
+}
+function calcular(){
+  const m=MODELOS[modeloAtual];
+  // params
+  const p={};
+  m.params.forEach(([k])=>{const el=document.getElementById('par_'+k); p[k]=el?parseFloat(el.value):null;});
+  // grupos
+  const g={};let faltando=false;
+  m.grupos.forEach(([gid])=>{
+    const md=mediaGrupo(gid); g[gid]=md;
+    const avgEl=document.getElementById('avg_'+gid);
+    if(avgEl) avgEl.textContent=`média ${gid}: ${md!=null?md.toFixed(1):'—'}`;
+    if(md==null)faltando=true;
+  });
+  let IM=null;
+  if(!faltando){ try{IM=m.formula(g,p);}catch(e){IM=null;} }
+  if(IM!=null && (isNaN(IM)||!isFinite(IM))) IM=null;
+  document.getElementById('imValor').textContent = IM!=null?IM.toFixed(1):'—';
+
+  const q1=parseFloat(document.getElementById('quadro1').value)||0;
+  const q1tol = q1*0.9;                 // valor da tabela com tolerância de 10%
+  const p70 = IM!=null? 0.7*IM : null;  // 70% da média
+  const minEfetivo = (IM!=null)? Math.max(q1,p70) : q1;   // exigência "cheia" (referência)
+  // piso que efetivamente reprova: maior entre (tabela-10%) e (70% da média)
+  const piso = (IM!=null)? Math.max(q1tol,p70) : q1tol;
+
+  document.getElementById('minInfo').innerHTML =
+    IM!=null
+    ? `Valor da tabela: <b>${q1} lux</b> (aceita até <b>${q1tol.toFixed(0)}</b> com os 10%) · 70% da média: <b>${p70.toFixed(0)} lux</b><br>`+
+      `<span style="color:var(--tinta);font-weight:600">Piso de aprovação (menor valor que ainda passa): ${piso.toFixed(0)} lux</span>`
+    : `Valor da tabela: <b>${q1} lux</b> · aceita até <b>${q1tol.toFixed(0)}</b> lux (tolerância de 10%). Preencha a média do ambiente para incluir o critério dos 70%.`;
+
+  // postos
+  let maiorPosto=null, todosOk=true, algum=false;
+  document.querySelectorAll('#postosBody tr').forEach(tr=>{
+    const val=parseFloat(tr.querySelector('input[data-posto]').value);
+    const cell=tr.querySelector('.result');
+    if(isNaN(val)){cell.innerHTML='—';return;}
+    algum=true;
+    if(maiorPosto==null||val>maiorPosto)maiorPosto=val;
+    const ok = val>=piso;
+    if(!ok)todosOk=false;
+    const dif = val - piso;
+    const difTxt = dif>=0 ? `+${dif.toFixed(0)}` : `${dif.toFixed(0)}`;
+    cell.innerHTML = ok
+      ? `<span class="badge b-ok">CONFORME</span><div class="difok">${difTxt} lux</div>`
+      : `<span class="badge b-no">NÃO CONF.</span><div class="difno">${difTxt} lux</div>`;
+  });
+
+  // criterios
+  const razao = (IM!=null&&maiorPosto!=null)? maiorPosto/IM : null;
+  const crit=[];
+  crit.push(critLinha('C1','Postos ≥ tabela (aceita −10%)', q1?`corte ${q1tol.toFixed(0)} lux`:'—',
+    !algum?'na':(todosOkQuadro()? 'ok':'no')));
+  crit.push(critLinha('C2','Postos ≥ 70% da média', p70!=null?`corte ${p70.toFixed(0)} lux`:'—',
+    (!algum||IM==null)?'na':(todosOkMin(p70)?'ok':'no')));
+  crit.push(critLinha('C3','Piso de aprovação (o mais exigente)', `${piso.toFixed(0)} lux`,'na'));
+  crit.push(critLinha('C5','Razão de contraste ≤ 5:1', razao!=null?`${razao.toFixed(2)} : 1`:'—',
+    razao==null?'na':(maiorPosto>2500?'caso':(razao<=5?'ok':'no'))));
+  crit.push(critLinha('C','Iluminância média (I)', IM!=null?`${IM.toFixed(1)} lux`:'—','na'));
+  document.getElementById('criterios').innerHTML=crit.join('');
+
+  // veredito
+  const vEl=document.getElementById('veredito');const vR=document.getElementById('veredR');
+  let naoConf=false, temDado=(algum&&IM!=null);
+  if(temDado){
+    if(!todosOk)naoConf=true;
+    if(razao!=null&&maiorPosto<=2500&&razao>5)naoConf=true;
+  }
+  // critérios manuais: qualquer "não atende" derruba o veredito
+  let algumManualNao=false, pendManual=false;
+  MANUAIS.forEach((m,i)=>{
+    const st=manuaisState[i];
+    if(st==='no')algumManualNao=true;
+    if(!st)pendManual=true;
+  });
+  if(algumManualNao)naoConf=true;
+  // avaliação preliminar: resposta "ruim" indica não conformidade qualitativa
+  let prelimProblema=false, prelimPend=false, listaProblemas=[];
+  PRELIM.forEach(([q,boa],i)=>{
+    const r=prelimState[i];
+    if(!r){prelimPend=true;return;}
+    if(r!==boa){prelimProblema=true;listaProblemas.push(q);}
+  });
+  if(prelimProblema)naoConf=true;
+  const pendente = pendManual || prelimPend;
+
+  const vNota=document.getElementById('veredNota');
+  if(!temDado){vEl.className='veredito';vR.textContent='—';vR.style.color='var(--suave)';vNota.textContent='';}
+  else if(naoConf){
+    vEl.className='veredito no';vR.textContent='NÃO CONFORME';
+    let motivos=[];
+    if(!todosOk||( razao!=null&&maiorPosto<=2500&&razao>5)) motivos.push('valores medidos (quantitativo)');
+    if(prelimProblema) motivos.push('avaliação preliminar (qualitativo)');
+    if(algumManualNao) motivos.push('critério verificado manualmente');
+    vNota.textContent = motivos.length? 'Reprovado por: '+motivos.join(' + ')+'.' : '';
+  }
+  else{
+    vEl.className='veredito ok';vR.textContent='CONFORME';
+    vNota.textContent = pendente ? 'Atenção: há itens não avaliados (preliminar ou critérios manuais). Confirme todos antes de emitir o laudo.' : '';
+  }
+
+  // aviso de qualidade dentro da seção preliminar
+  const pAviso=document.getElementById('prelimAviso');
+  if(pAviso){
+    if(prelimProblema){
+      pAviso.style.display='block';
+      pAviso.className='prelim-aviso bad';
+      pAviso.textContent='Não conformidade qualitativa detectada: '+listaProblemas.length+' item(ns) com problema. Registrar recomendação de correção no laudo.';
+    } else if(prelimPend){
+      pAviso.style.display='none';
+    } else {
+      pAviso.style.display='block';
+      pAviso.className='prelim-aviso ok';
+      pAviso.textContent='Avaliação preliminar sem inconformidades.';
+    }
+  }
+
+  ultimo={IM,q1,q1tol,p70,minEfetivo,piso,maiorPosto,razao,todosOk,temDado,naoConf,algumManualNao,pendente,prelimProblema,listaProblemas};
+}
+function todosOkQuadro(){
+  const q1=parseFloat(document.getElementById('quadro1').value)||0;let ok=true,alg=false;
+  document.querySelectorAll('#postosBody tr').forEach(tr=>{const v=parseFloat(tr.querySelector('input[data-posto]').value);if(!isNaN(v)){alg=true;if(v<q1*0.9)ok=false;}});
+  return alg&&ok;
+}
+function todosOkMin(min){
+  let ok=true,alg=false;
+  document.querySelectorAll('#postosBody tr').forEach(tr=>{const v=parseFloat(tr.querySelector('input[data-posto]').value);if(!isNaN(v)){alg=true;if(v<min)ok=false;}});
+  return alg&&ok;
+}
+function critLinha(cod,desc,val,st){
+  let badge;
+  if(st==='ok')badge='<span class="badge b-ok">ATENDE</span>';
+  else if(st==='no')badge='<span class="badge b-no">NÃO ATENDE</span>';
+  else if(st==='caso')badge='<span class="badge b-na">AVALIAR CASO</span>';
+  else badge='<span class="badge b-na">—</span>';
+  return `<div class="crit"><div class="desc"><b>${cod}</b> — ${desc}</div><div class="val">${val}</div>${badge}</div>`;
+}
+
+// ---------- criterios manuais ----------
+const MANUAIS=[
+  'C4 — Entorno imediato (se houver iluminação suplementar) — Tabela 1.',
+  'C6 — Razão entre áreas adjacentes ≤ 5:1.',
+  'C7 — IRC/Ra ≥ 80 onde há trabalho por longos períodos.',
+  'C8 — Tcp mínima conforme coluna Observações do Quadro 1.',
+  'C9 — Tarefa contínua ≥ 200 lux; uniformidade; zonas de transição.'
+];
+const manuaisState={};  // i -> 'ok' | 'no' | 'na'
+function montarManuais(){
+  const box=document.getElementById('manuais');
+  MANUAIS.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='manual-row';
+    d.innerHTML=`<div class="mq">${m}</div>
+      <div class="tri">
+        <button id="mk${i}o" onclick="setManual(${i},'ok')">Atende</button>
+        <button id="mk${i}n" onclick="setManual(${i},'no')">Não atende</button>
+        <button id="mk${i}a" onclick="setManual(${i},'na')">N/A</button>
+      </div>`;
+    box.appendChild(d);
+  });
+}
+function setManual(i,v){
+  manuaisState[i]=v;
+  ['o','n','a'].forEach(s=>{const el=document.getElementById('mk'+i+s);if(el)el.className='';});
+  const map={ok:'o',no:'n',na:'a'};
+  const el=document.getElementById('mk'+i+map[v]);
+  if(el)el.className = v==='ok'?'on-ok':(v==='no'?'on-no':'on-na');
+  calcular();
+}
+
+// ---------- PDF ----------
+function gerarPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210, M=16; let y=0;
+  const val=id=>document.getElementById(id).value||'—';
+  const sane=s=>String(s).replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/—/g,'-').replace(/·/g,'-').replace(/“|”/g,'"').replace(/’/g,"'");
+
+  // cabeçalho
+  doc.setFillColor(22,35,58);doc.rect(0,0,W,26,'F');
+  doc.setFillColor(232,200,90);doc.rect(0,26,W,1.2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9);
+  doc.text((function(){try{var n=JSON.parse(localStorage.getItem('ec_brand')||'{}').nome;return n?n.toUpperCase():'ERGOCAMPO'}catch(e){return 'ERGOCAMPO'}})(),M,11);;try{var _B=JSON.parse(localStorage.getItem('ec_brand')||'{}');if(_B.logo){var _f=_B.logo.indexOf('image/png')>-1?'PNG':'JPEG';var _h=13,_a=_B.logoAsp||3,_w=_h*_a;if(_w>48){_w=48;_h=_w/_a;}try{doc.addImage(_B.logo,_f,W-M-_w,(26-_h)/2,_w,_h);}catch(e){}}}catch(e){}
+  doc.setFontSize(15);doc.text('Laudo de Avaliação de Iluminância',M,19);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(195,209,226);
+  doc.text('Conforme NHO 11 (Fundacentro) · exigibilidade legal pela NR-17',M,24);
+  y=36;
+
+  // veredito destacado
+  const v=ultimo;
+  const conf = v.temDado && !v.naoConf;
+  const naoconf = v.temDado && v.naoConf;
+  const temNota = v.algumManualNao||v.prelimProblema||v.pendente;
+  const boxH = temNota?22:16;
+  doc.setDrawColor(conf?15:(naoconf?180:150),conf?122:(naoconf?35:150),conf?77:(naoconf?42:150));
+  doc.setFillColor(conf?230:(naoconf?251:246),conf?243:(naoconf?234:247),conf?236:(naoconf?234:249));
+  doc.setLineWidth(0.6);doc.roundedRect(M,y,W-2*M,boxH,2,2,'FD');
+  doc.setFontSize(8);doc.setTextColor(97,112,127);
+  doc.text('VEREDITO DO AMBIENTE',M+4,y+6);
+  doc.setFont('helvetica','bold');doc.setFontSize(15);
+  doc.setTextColor(conf?15:(naoconf?180:100),conf?122:(naoconf?35:100),conf?77:(naoconf?42:100));
+  doc.text(conf?'CONFORME':(naoconf?'NÃO CONFORME':'INCOMPLETO'),M+4,y+13);
+  if(temNota){
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(97,112,127);
+    let nota='';
+    if(naoconf){
+      let ms=[];
+      if(!v.todosOk||(v.razao!=null&&v.maiorPosto<=2500&&v.razao>5)) ms.push('quantitativo (valores)');
+      if(v.prelimProblema) ms.push('qualitativo (preliminar)');
+      if(v.algumManualNao) ms.push('criterio manual');
+      nota='Reprovado por: '+ms.join(' + ')+'.';
+    } else {
+      nota='Atencao: ha itens nao avaliados. Confirme todos antes de emitir.';
+    }
+    doc.text(sane(nota),M+4,y+19);
+  }
+  y+=boxH+6;
+
+  // secao helper
+  function secTitle(t){
+    doc.setFillColor(46,75,107);doc.roundedRect(M,y,W-2*M,7,1,1,'F');
+    doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9);
+    doc.text(t,M+3,y+4.8);y+=10;doc.setTextColor(27,36,49);doc.setFont('helvetica','normal');
+  }
+  function kv(k,v2){
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(46,75,107);
+    doc.text(k+':',M+2,y);
+    doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);
+    doc.text(String(v2),M+52,y);y+=5;
+  }
+  function checkPage(){ if(y>270){doc.addPage();y=20;} }
+
+  secTitle('1. Identificação');
+  kv('Empresa',val('empresa'));kv('CNPJ',val('cnpj'));
+  kv('Setor / ambiente',val('setor'));kv('Atividade',val('atividade'));
+  kv('Data',val('data'));kv('Período',val('periodo'));
+  kv('Condição de medição',val('condicao'));
+  kv('Responsável técnico',val('resp'));kv('Registro',val('registro'));
+  kv('Luxímetro',val('lux'));kv('Certificado calibração',val('cert'));
+  kv('Tipo de lâmpada',val('lampada'));
+  y+=2;checkPage();
+
+  secTitle('2. Avaliação preliminar');
+  doc.setFontSize(8);
+  PRELIM.forEach(([q,boa],i)=>{
+    checkPage();
+    const r=prelimState[i]||'—';
+    const problema = r!=='—' && r!==boa;
+    doc.setTextColor(30,40,53);
+    const linhas=doc.splitTextToSize(sane(q),140);
+    doc.text(linhas,M+2,y);
+    doc.setFont('helvetica','bold');
+    // verde se resposta boa, vermelho se problema, cinza se em branco
+    if(r==='—'){doc.setTextColor(150,150,150);}
+    else if(problema){doc.setTextColor(180,35,42);}
+    else{doc.setTextColor(15,122,77);}
+    const rot = r==='—'?'—':(r+(problema?' (problema)':''));
+    doc.text(rot,W-M-34,y);
+    doc.setFont('helvetica','normal');
+    y+=linhas.length*4+1.5;
+  });
+  // aviso de inconformidade qualitativa
+  if(v.prelimProblema){
+    checkPage();
+    doc.setFillColor(251,234,234);doc.roundedRect(M,y,W-2*M,8,1,1,'F');
+    doc.setTextColor(180,35,42);doc.setFont('helvetica','bold');doc.setFontSize(7.5);
+    doc.text('Nao conformidade qualitativa detectada - registrar recomendacao de correcao.',M+3,y+5);
+    doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.setFontSize(8);
+    y+=11;
+  }
+  y+=2;checkPage();
+
+  secTitle('3. Média do ambiente');
+  const mSel=document.getElementById('modelo');
+  kv('Modelo de cálculo',mSel.options[mSel.selectedIndex].text);
+  kv('Iluminância média (I)', v.IM!=null? v.IM.toFixed(1)+' lux':'—');
+  y+=2;checkPage();
+
+  secTitle('4. Postos de trabalho');
+  // tabela simples
+  doc.setFillColor(22,35,58);doc.rect(M,y,W-2*M,6,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);
+  doc.text('Posto',M+2,y+4);doc.text('Lux',M+110,y+4);doc.text('Situação',M+140,y+4);
+  y+=6;doc.setFont('helvetica','normal');
+  document.querySelectorAll('#postosBody tr').forEach(tr=>{
+    checkPage();
+    const nome=tr.querySelector('input[type=text]').value||'—';
+    const lux=tr.querySelector('input[data-posto]').value||'—';
+    const rescell=tr.querySelector('.result').textContent.trim();
+    doc.setDrawColor(213,219,227);doc.setLineWidth(0.2);doc.line(M,y+5,W-M,y+5);
+    doc.setTextColor(30,40,53);doc.text(String(nome).substring(0,55),M+2,y+4);
+    doc.text(String(lux),M+110,y+4);
+    const ok=rescell.includes('CONF')&&!rescell.includes('NÃO');
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(ok?15:180,ok?122:35,ok?77:42);
+    doc.text(rescell==='—'?'—':(ok?'CONFORME':'NÃO CONFORME'),M+140,y+4);
+    doc.setFont('helvetica','normal');
+    y+=6.5;
+  });
+  y+=3;checkPage();
+
+  secTitle('5. Critérios de conformidade (item 5)');
+  doc.setFontSize(8);
+  const crits=[
+    ['C1','Postos >= tabela (aceita -10%)', v.q1?('corte '+v.q1tol.toFixed(0)+' lux'):'—'],
+    ['C2','Postos >= 70% da media', v.p70!=null?('corte '+v.p70.toFixed(0)+' lux'):'—'],
+    ['C3','Piso de aprovacao (mais exigente)', v.piso!=null?v.piso.toFixed(0)+' lux':(v.q1tol?v.q1tol.toFixed(0)+' lux':'—')],
+    ['C5','Razao de contraste <= 5:1', v.razao!=null?v.razao.toFixed(2)+' : 1':'—'],
+    ['C','Iluminancia media (I)', v.IM!=null?v.IM.toFixed(1)+' lux':'—'],
+  ];
+  crits.forEach(c=>{
+    checkPage();
+    doc.setDrawColor(213,219,227);doc.line(M,y+4.5,W-M,y+4.5);
+    doc.setFont('helvetica','bold');doc.setTextColor(46,75,107);doc.text(c[0],M+2,y+3);
+    doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);doc.text(c[1],M+16,y+3);
+    doc.text(c[2],W-M-40,y+3);
+    y+=6;
+  });
+  y+=3;checkPage();
+
+  secTitle('Critérios verificados manualmente');
+  doc.setFontSize(8);
+  MANUAIS.forEach((m,i)=>{
+    checkPage();
+    const st=manuaisState[i];
+    const rot = st==='ok'?'ATENDE':(st==='no'?'NÃO ATENDE':(st==='na'?'N/A':'—'));
+    // cor do rótulo
+    if(st==='ok'){doc.setTextColor(15,122,77);}
+    else if(st==='no'){doc.setTextColor(180,35,42);}
+    else{doc.setTextColor(97,112,127);}
+    doc.setFont('helvetica','bold');
+    doc.text(rot,M+2,y+3);
+    doc.setFont('helvetica','normal');doc.setTextColor(30,40,53);
+    const linhas=doc.splitTextToSize(sane(m),140);
+    doc.text(linhas,M+30,y+3);
+    y+=linhas.length*4+2;
+  });
+  y+=8;checkPage();
+
+  // assinatura
+  if(y>250){doc.addPage();y=30;}
+  doc.setDrawColor(120,120,120);doc.setLineWidth(0.3);
+  doc.line(M+10,y,M+90,y);
+  doc.setFontSize(8);doc.setTextColor(97,112,127);
+  doc.text('Responsável técnico',M+10,y+5);
+  doc.text(val('resp')+'   '+val('registro'),M+10,y+9);
+  doc.line(W-M-70,y,W-M-10,y);
+  doc.text('Data: '+val('data'),W-M-70,y+5);
+
+  // rodapé em todas as páginas
+  const total=doc.internal.getNumberOfPages();
+  for(let i=1;i<=total;i++){
+    doc.setPage(i);
+    doc.setFontSize(7);doc.setTextColor(150);
+    doc.text((function(){try{var b=JSON.parse(localStorage.getItem('ec_brand')||'{}');var s=b.nome||'ErgoCampo';if(b.reg)s+=' \u00b7 '+b.reg;return s}catch(e){return 'ErgoCampo'}})()+' · Laudo de iluminância · NHO 11',W/2,290,{align:'center'});
+    doc.text('Pág. '+i+'/'+total,W-M,290,{align:'right'});
+  }
+
+  const nome=(val('setor')!=='—'?val('setor'):'laudo').replace(/[^\w]/g,'_');
+  doc.save('laudo_iluminancia_'+nome+'.pdf');
+}
+
+function limpar(){
+  if(!confirm('Apagar todos os dados preenchidos?'))return;
+  document.querySelectorAll('input').forEach(i=>{if(i.type==='number')i.value='';else if(i.type!=='checkbox')i.value='';else i.checked=false;});
+  document.getElementById('quadro1').value=500;
+  document.getElementById('postosBody').innerHTML='';postoId=0;
+  for(let k in prelimState)delete prelimState[k];
+  for(let k in manuaisState)delete manuaisState[k];
+  document.querySelectorAll('.toggle button, .tri button').forEach(b=>b.className='');
+  montarModelo();addPosto();addPosto();addPosto();calcular();
+}
+
+// ---------- alerta do tipo de lâmpada ----------
+const LAMP_INFO = {
+  'LED':            {irc:'70 a 95 (varia muito)', tcp:'2.700 a 6.500 K', risco:'ok', txt:'IRC depende do modelo. Confirme na embalagem: só passa no C7 se for ≥80.'},
+  'Fluorescente':   {irc:'60 a 90', tcp:'2.700 a 6.500 K', risco:'aten', txt:'Há modelos abaixo de 80. Verifique o IRC real (C7) e possível cintilação/estroboscópico.'},
+  'Fluorescente compacta': {irc:'80 a 85', tcp:'2.700 a 6.500 K', risco:'ok', txt:'Geralmente ≥80, mas confirme na ficha (C7).'},
+  'Vapor de sódio': {irc:'20 a 40', tcp:'~2.000 K (amarelada)', risco:'ruim', txt:'IRC muito baixo — reprova o C7 onde há trabalho prolongado. Distorce cores. Só aceitável em montagem alta/externa (Nota 1).'},
+  'Vapor metálico': {irc:'60 a 90', tcp:'3.000 a 5.000 K', risco:'aten', txt:'Varia bastante. Verifique o IRC real (C7).'},
+  'Vapor de mercúrio': {irc:'40 a 60', tcp:'~4.000 K', risco:'ruim', txt:'IRC baixo — costuma reprovar o C7 em ambiente de trabalho. Tecnologia antiga.'},
+  'Incandescente':  {irc:'~100', tcp:'~2.700 K (quente)', risco:'ok', txt:'IRC excelente, mas cor muito quente (baixo Kelvin) — pode não atender o C8 em tarefas que exigem luz fria.'},
+  'Mista':          {irc:'50 a 70', tcp:'~3.600 K', risco:'aten', txt:'IRC intermediário — pode reprovar o C7. Verifique o valor real.'},
+  'Outra':          {irc:'—', tcp:'—', risco:'aten', txt:'Confirme IRC e Tcp na ficha técnica e avalie C7 e C8.'}
+};
+function alertaLampada(){
+  const tipo=document.getElementById('lampada').value;
+  const box=document.getElementById('lampAlerta');
+  if(!tipo||!LAMP_INFO[tipo]){box.style.display='none';return;}
+  const info=LAMP_INFO[tipo];
+  const cores={ok:['#e6f3ec','#0f7a4d'],aten:['#fdf4d8','#8a6d00'],ruim:['#fbeaea','#b4232a']};
+  const [bg,fg]=cores[info.risco];
+  box.style.display='block';box.style.background=bg;box.style.color=fg;
+  box.innerHTML=`<b>${tipo}</b> — IRC típico: ${info.irc} · Tcp: ${info.tcp}<br>${info.txt}<br>`+
+    `<span style="font-weight:600">➜ Confirme os critérios C7 (IRC) e C8 (Tcp) na seção Resultado.</span>`;
+}
+
+
+montarPrelim();montarManuais();montarModelo();
+addPosto();addPosto();addPosto();
+calcular();
+
+/* ===== Integração ErgoCampo · GHE ativo ===== */
+window.ecSalvarNoGhe=function(){
+  calcular();
+  const im=document.getElementById('imValor').textContent.trim();
+  const ver=document.getElementById('veredR').textContent.trim();
+  if(im==='—'||ver==='—'){ alert('Preencha as medições antes de salvar no GHE.'); return; }
+  const amb=(document.getElementById('setor').value||'').trim();
+  EC.salvarResultado(EC.ctxId(),'iluminancia',{
+    ambiente:amb||'ambiente não identificado',
+    im:im, exigido:(document.getElementById('quadro1').value||'').trim(),
+    veredito:ver, nota:document.getElementById('veredNota').textContent.trim()
+  });
+  EC.salvouEVoltar('Iluminância de "'+(amb||'ambiente')+'" salva no GHE.','Medir outro ambiente deste GHE');
+};
+(function(){
+  const c=EC.aplicarContexto({empresa:'empresa',setor:'setor',data:'data',resp:'resp'});
+  if(c) EC.faixaContexto(c,'💾 Salvar no GHE');
+  else EC.ofertaVinculo();
+})();
+</script>
+</body>
+</html>

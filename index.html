@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ErgoCampo · Painel do projeto</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#12202e">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<script src="ec-core.js"></script>
+<script src="icones.js"></script>
+<style>
+  :root{
+    --tinta:#12202e;--tinta2:#24435c;--verde:#1f8a54;--verde-d:#15683e;
+    --linha:#d5dbe3;--papel:#f5f7f8;--branco:#fff;--texto:#1b2431;--suave:#61707f;
+    --amarelo:#b7791f;--vermelho:#b4232a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:48px}
+  header{background:var(--tinta);color:#fff;padding:22px 16px 18px;border-bottom:3px solid var(--verde);text-align:center}
+  .logo{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .logo b{color:var(--verde)}
+  header .tag{font-size:12.5px;color:#c3d1e2;margin-top:5px}
+  .byline{font-size:12px;color:#9fb2c6;margin-top:6px}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .sec-t{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);font-weight:600;margin:20px 4px 10px;display:flex;align-items:center;justify-content:space-between}
+  .box{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:16px;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:8px 0 3px}
+  input[type=text]{width:100%;font-size:15px;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit}
+  input:focus{outline:2px solid var(--verde);border-color:var(--verde)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.grid2{grid-template-columns:1fr}}
+  .btn{background:var(--verde);color:#fff;border:none;padding:10px 16px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn:active{background:var(--verde-d)}
+  .btn-g{background:none;border:1px solid var(--linha);color:var(--suave);padding:9px 14px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit}
+  .add-btn{width:100%;border:1.5px dashed var(--linha);background:none;color:var(--suave);font:600 13.5px inherit;font-family:inherit;padding:12px;border-radius:11px;cursor:pointer;margin-top:4px}
+  .add-btn:active{border-color:var(--verde);color:var(--verde)}
+  /* setor / GHE */
+  .setor{background:var(--branco);border:1px solid var(--linha);border-radius:12px;margin-bottom:12px;overflow:hidden}
+  .setor-h{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}
+  .setor-h .nm{flex:1;font-weight:700;color:var(--tinta);font-size:15px}
+  .setor-h .mt{font-size:12px;color:var(--suave)}
+  .setor-h .car{color:var(--suave);transition:transform .15s}
+  .setor.open .setor-h .car{transform:rotate(90deg)}
+  .setor-b{display:none;border-top:1px solid var(--linha);padding:10px 12px 12px;background:#fafbfc}
+  .setor.open .setor-b{display:block}
+  .ghe{background:#fff;border:1px solid var(--linha);border-radius:10px;margin-bottom:8px;overflow:hidden}
+  .ghe-h{display:flex;align-items:center;gap:9px;padding:11px 12px;cursor:pointer}
+  .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#c6ccd4}
+  .dot.ok{background:var(--verde)} .dot.no{background:var(--vermelho)} .dot.pend{background:var(--amarelo)}
+  .ghe-h .nm{flex:1;font-weight:600;font-size:14px;color:var(--tinta);min-width:0}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:#edf1f5;color:var(--suave);white-space:nowrap}
+  .chip.pi{background:#fbe4e5;color:var(--vermelho)}
+  .chip.pd{background:#fdf1dc;color:var(--amarelo)}
+  .chip.ok{background:#e6f3ec;color:var(--verde-d)}
+  .ghe-b{display:none;border-top:1px solid var(--linha);padding:11px 12px}
+  .ghe.open .ghe-b{display:block}
+  .tool{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--linha);border-radius:9px;margin-bottom:7px;text-decoration:none;color:inherit;background:#fff}
+  .tool:active{border-color:var(--verde)}
+  .tool .ic{flex:0 0 auto;width:38px;height:38px;border-radius:9px;background:var(--tinta);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .tool .ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .tool .tx{flex:1;min-width:0}
+  .tool .tx .n{font-size:13.5px;font-weight:600;color:var(--tinta)}
+  .tool .tx .s{font-size:11px;color:var(--suave)}
+  .st{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px}
+  .st.gat{background:#fdf1dc;color:var(--amarelo)} .st.ft{background:#e6f3ec;color:var(--verde-d)}
+  .st.lv{background:#edf1f5;color:var(--suave)}
+  .ext{background:#eef3f7;border:1px solid var(--linha);border-radius:9px;padding:9px 11px;font-size:12px;color:var(--tinta2);margin-bottom:7px;line-height:1.55}
+  .ghe-actions{display:flex;gap:8px;margin-top:4px}
+  .ghe-actions .btn,.ghe-actions .btn-g{flex:1;text-align:center;text-decoration:none;font-size:13px;padding:9px 8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .card-link{display:block;text-decoration:none;color:inherit;background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .card-link:active{border-color:var(--verde)}
+  .card-link h2{font-size:15px;font-weight:600;color:var(--tinta)}
+  .card-link .desc{font-size:12.5px;color:var(--suave);margin-top:4px}
+  /* ferramentas avulsas */
+  .nota-av{font-size:12.5px;color:var(--suave);margin:0 4px 10px;line-height:1.55}
+  .nota-av b{color:var(--verde-d)}
+  .grid-av{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+  @media(max-width:520px){.grid-av{grid-template-columns:repeat(2,1fr)}}
+  .av{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;text-decoration:none;color:inherit;background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px 8px 12px;transition:border-color .15s,transform .1s}
+  .av:hover{border-color:var(--verde)}
+  .av:active{transform:scale(.98)}
+  .av-hero{position:relative;width:100%;aspect-ratio:16/10;border-radius:10px;background:var(--tinta);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px}
+  .av-hero .ico{width:34px;height:34px}
+  .av-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .card-hero{width:100%;aspect-ratio:21/8;border-radius:10px;overflow:hidden;background:var(--tinta);margin-bottom:10px}
+  .card-hero img{width:100%;height:100%;object-fit:cover;display:block}
+  .av .nm{font-size:13.5px;font-weight:700;color:var(--tinta)}
+  .av .ds{font-size:11px;color:var(--suave);line-height:1.35}
+  details.cfg{background:#eef3f7;border:1px solid var(--linha);border-radius:12px;padding:0;margin-bottom:12px}
+  details.cfg summary{padding:13px 16px;font-size:14px;font-weight:600;color:var(--tinta);cursor:pointer;list-style:none}
+  details.cfg summary::-webkit-details-marker{display:none}
+  details.cfg .inner{padding:0 16px 16px}
+  .logoprev{max-height:46px;max-width:150px;border:1px solid var(--linha);border-radius:6px;background:#fff;padding:4px}
+  .empty{text-align:center;color:var(--suave);padding:22px 12px;font-size:13px;line-height:1.6;background:var(--branco);border:1px dashed var(--linha);border-radius:12px;margin-bottom:12px}
+  .disc{background:#fff8e6;border:1px solid #e8c85a;border-radius:10px;padding:12px 14px;font-size:12px;color:#6b5500;line-height:1.55;margin-top:18px}
+  .disc b{color:#4a3b00}
+  .foot{font-size:11.5px;color:var(--suave);text-align:center;margin-top:22px;line-height:1.7}
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(10,18,28,.55);display:none;align-items:flex-end;justify-content:center;z-index:80}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  .modal h3{font-size:16px;margin-bottom:12px;color:var(--tinta)}
+  .modal input{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:12px;font-size:15px;margin-bottom:12px;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Ergo<b>Campo</b></div>
+  <div class="tag">Avaliação por GHE — varredura, gatilhos e relatório consolidado</div>
+  <div class="byline" id="byline"></div>
+</header>
+
+<div class="wrap">
+
+  <!-- PROJETO -->
+  <div class="sec-t">Projeto em avaliação</div>
+  <div class="box">
+    <label>Empresa avaliada (cliente)</label>
+    <input type="text" id="pEmpresa" placeholder="Ex.: Usina Exemplo S/A" oninput="salvarProj()">
+    <div class="grid2">
+      <div><label>Responsável técnico</label><input type="text" id="pResp" placeholder="Nome do responsável" oninput="salvarProj()"></div>
+      <div><label>Data de referência</label><input type="text" id="pData" placeholder="__/__/____" oninput="salvarProj()"></div>
+    </div>
+  </div>
+
+  <!-- SETORES E GHES -->
+  <div class="sec-t"><span>Setores e GHEs</span><button class="btn-g" onclick="abrirModal('setor')" style="margin:0">＋ Novo setor</button></div>
+  <div id="lista"></div>
+
+  <!-- FLUXO: COMECE AQUI -->
+  <div class="sec-t">Fluxo de avaliação</div>
+  <a class="card-link" href="varredura.html" style="border:2px solid var(--verde);background:linear-gradient(135deg,#ffffff 0%,#f0f7f3 100%)">
+    <span class="card-hero"><img src="img/varredura.webp" data-alt="varredura.webp" onerror="ecImgAlt(this,'parent')"></span>
+    <h2 style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;width:38px;height:38px;border-radius:10px;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px">▶</span>Comece aqui — Varredura de campo</h2>
+    <div class="desc" style="margin-top:8px">O 1º passo em qualquer setor: percorra os 6 eixos da NR-17 no GHE. É a varredura que <b>dispara automaticamente</b> os métodos necessários (NIOSH, KIM, REBA, RULA, ROSA, Strain, iluminância, conforto) — o resto do fluxo nasce dela.</div>
+  </a>
+
+  <!-- CONSULTOR IA -->
+  <div class="sec-t">Consultor IA</div>
+  <a class="card-link" href="consultor.html">
+    <span class="card-hero"><img src="img/consultor.webp" data-alt="consultor.webp" onerror="ecImgAlt(this,'parent')"></span>
+    <h2>🤖 Ergonomista sênior (IA)</h2>
+    <div class="desc">Descreva o setor e a função — a consulta sai pronta, com a metodologia dos 6 eixos e os gatilhos embutidos, para abrir no Claude ou ChatGPT e saber quais medições e métodos aplicar.</div>
+  </a>
+
+  <!-- RELATÓRIO -->
+  <div class="sec-t">Relatório</div>
+  <a class="card-link" href="relatorio.html">
+    <span class="card-hero"><img src="img/relatorio.webp" data-alt="relatorio.webp" onerror="ecImgAlt(this,'parent')"></span>
+    <h2>📄 Relatório consolidado</h2>
+    <div class="desc">Reúne, num único PDF, a varredura e todas as avaliações de cada GHE — por projeto, setor ou GHE.</div>
+  </a>
+  <a class="card-link" href="inventario.html">
+    <span class="card-hero"><img src="img/relatorio.webp" data-alt="relatorio.webp" onerror="ecImgAlt(this,'parent')"></span>
+    <h2>📋 Gerar Inventário de Riscos</h2>
+    <div class="desc">Monta o Inventário de Riscos do GHE em Word — eixos, itens e NRO/PC calculados automaticamente a partir das avaliações.</div>
+  </a>
+
+  <!-- FERRAMENTAS AVULSAS -->
+  <div class="sec-t">Ferramentas avulsas</div>
+  <div class="nota-av">Para uma avaliação rápida, fora do fluxo do projeto. Todas geram o laudo individual em PDF — e, se quiser, dá para <b>vincular a um GHE</b> pelo seletor que aparece no topo da própria ferramenta.</div>
+  <div class="grid-av"><a class="av" href="app.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="iluminancia"></span><img src="img/iluminancia.webp" data-alt="iluminancia.webp" onerror="ecImgAlt(this)"></span><span class="nm">Iluminância</span><span class="ds">Média NHO 11 + laudo</span></a><a class="av" href="conforto.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="conforto"></span><img src="img/conforto.webp" data-alt="conforto.webp" onerror="ecImgAlt(this)"></span><span class="nm">Conforto</span><span class="ds">Calor e ruído NR-17</span></a><a class="av" href="niosh.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="niosh"></span><img src="img/niosh.webp" data-alt="niosh.webp" onerror="ecImgAlt(this)"></span><span class="nm">NIOSH</span><span class="ds">RWL e IL da carga</span></a><a class="av" href="kim-lhc.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="kimlhc"></span><img src="img/kimlhc.webp" data-alt="kimlhc.webp" onerror="ecImgAlt(this)"></span><span class="nm">KIM-LHC</span><span class="ds">Levantar/segurar/carregar</span></a><a class="av" href="kim-pp.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="kimpp"></span><img src="img/kimpp.webp" data-alt="kimpp.webp" onerror="ecImgAlt(this)"></span><span class="nm">KIM-PP</span><span class="ds">Empurrar e puxar</span></a><a class="av" href="strain.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="strain"></span><img src="img/strain.webp" data-alt="strain.webp" onerror="ecImgAlt(this)"></span><span class="nm">Strain Index</span><span class="ds">Esforço de mão/punho</span></a>
+    <a class="av" href="ocra.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="ocra"></span><img src="img/ocra.webp" data-alt="ocra.webp" alt="" loading="lazy" onerror="ecImgAlt(this)"></span><span class="nm">OCRA</span><span class="ds">Repetitivos de MMSS</span></a>
+    <a class="av" href="lifft.html" style="display:none" data-desativado="ITEM 2 OS — aguardando documentação metodológica Rev02" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="lifft"></span><img src="img/lifft.webp" data-alt="lifft.webp" alt="" loading="lazy" onerror="ecImgAlt(this)"></span><span class="nm">LiFFT</span><span class="ds">Carga cumulativa lombar</span></a><a class="av" href="reba.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="reba"></span><img src="img/reba.webp" data-alt="reba.webp" onerror="ecImgAlt(this)"></span><span class="nm">REBA</span><span class="ds">Postura corpo inteiro</span></a><a class="av" href="owas.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="reba"></span><img src="img/owas.webp" data-alt="owas.webp" onerror="ecImgAlt(this,'gap')"></span><span class="nm">OWAS</span><span class="ds">Postura ao longo do turno</span></a><a class="av" href="shoulder.html" style="display:none" data-desativado="ITEM 2 OS — aguardando documentação metodológica Rev02" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="rula"></span><img src="img/shoulder.webp" data-alt="shoulder.webp" onerror="ecImgAlt(this,'gap')"></span><span class="nm">Shoulder Tool</span><span class="ds">Carga cumulativa de ombro</span></a><a class="av" href="duet.html" style="display:none" data-desativado="ITEM 2 OS — aguardando documentação metodológica Rev02" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="strain"></span><img src="img/duet.webp" data-alt="duet.webp" onerror="ecImgAlt(this,'gap')"></span><span class="nm">DUET</span><span class="ds">Carga cumulativa punho/mão</span></a><a class="av" href="nasatlx.html" style="display:none" data-desativado="ITEM 2 OS — aguardando documentação metodológica Rev02" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="quadro"></span><img src="img/nasatlx.webp" data-alt="nasatlx.webp" onerror="ecImgAlt(this,'gap')"></span><span class="nm">NASA-TLX</span><span class="ds">Carga mental de trabalho</span></a><a class="av" href="rula.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="rula"></span><img src="img/rula.webp" data-alt="rula.webp" onerror="ecImgAlt(this)"></span><span class="nm">RULA</span><span class="ds">Membros superiores / bancada</span></a><a class="av" href="rosa.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="rosa"></span><img src="img/rosa.webp" data-alt="rosa.webp" onerror="ecImgAlt(this)"></span><span class="nm">ROSA</span><span class="ds">Posto administrativo</span></a><a class="av" href="corlett.html" onclick="EC.setCtx(null)"><span class="av-hero"><span class="ico" data-ico="corlett"></span><img src="img/corlett.webp" data-alt="corlett.webp" onerror="ecImgAlt(this)"></span><span class="nm">Corlett</span><span class="ds">Mapa de desconforto</span></a><a class="av" href="quadro1.html"><span class="av-hero"><span class="ico" data-ico="quadro"></span><img src="img/quadro.webp" data-alt="quadro.webp" onerror="ecImgAlt(this)"></span><span class="nm">Tabela de lux</span><span class="ds">Sua referência salva</span></a></div>
+
+  <!-- BACKUP -->
+  <div class="sec-t">Backup do projeto</div>
+  <div class="box">
+    <div class="desc" style="font-size:12.5px;color:var(--suave)">Os dados ficam somente neste aparelho. Exporte um arquivo <b>.json</b> ao fim de cada dia de campo — ele restaura tudo (setores, GHEs, varreduras e resultados) neste ou em outro aparelho.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="EC.exportar();this.closest('body').querySelector('#ecAvisoBackup')&&this.closest('body').querySelector('#ecAvisoBackup').remove()">⬇ Exportar backup</button>
+      <button class="btn-g" onclick="document.getElementById('impFile').click()">⬆ Importar backup</button>
+      <input type="file" id="impFile" accept=".json,application/json" style="display:none" onchange="importar(this)">
+    </div>
+  </div>
+
+  <!-- MARCA -->
+  <details class="cfg">
+    <summary>⚙ Configurar minha empresa (marca dos laudos)</summary>
+    <div class="inner">
+      <label>Nome da empresa / profissional</label>
+      <input type="text" id="cfgNome" placeholder="Ex.: Fulano Consultoria em SST">
+      <label>Registro / CNPJ (opcional, sai no rodapé do laudo)</label>
+      <input type="text" id="cfgReg" placeholder="Ex.: CREA/CRP 00000 · CNPJ 00.000.000/0001-00">
+      <label>Logo (PNG/JPG)</label>
+      <div class="row">
+        <input type="file" id="cfgLogo" accept="image/png,image/jpeg" style="font-size:13px">
+        <img id="cfgPrev" class="logoprev" style="display:none">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" onclick="salvarBrand()">Salvar minha marca</button>
+        <button class="btn-g" onclick="limparBrand()">Limpar</button>
+      </div>
+    </div>
+  </details>
+
+  <div class="disc"><b>Aviso importante:</b> o ErgoCampo é uma <b>ferramenta de apoio técnico</b>. Os resultados dependem da correta medição em campo e da interpretação do <b>profissional responsável</b>, que detém a responsabilidade técnica pelo laudo. A ferramenta não substitui o julgamento profissional nem dispensa a consulta às normas vigentes na sua edição oficial.</div>
+
+  <div class="foot">ErgoCampo — ferramentas de campo para SST.<br>Baseado em métodos públicos (NIOSH) e na estrutura da NR-17. Valores de normas técnicas devem ser inseridos pelo usuário conforme a edição que possui.</div>
+</div>
+
+<!-- modal novo setor / GHE -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)fecharModal()">
+  <div class="modal">
+    <h3 id="modalTitle">Novo setor</h3>
+    <input id="modalInput" placeholder="Digite o nome" autocomplete="off">
+    <div class="row">
+      <button class="btn-g" style="flex:1" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" style="flex:1" onclick="confirmarModal()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const esc=EC.esc;
+let aberto={setor:null,ghe:null};
+
+/* ---------- projeto (cabeçalho) ---------- */
+function carregarProj(){
+  const p=EC.proj();
+  document.getElementById('pEmpresa').value=p.empresa||'';
+  document.getElementById('pResp').value=p.resp||'';
+  document.getElementById('pData').value=p.dataRef||'';
+}
+let _t=null;
+function salvarProj(){
+  clearTimeout(_t);
+  _t=setTimeout(()=>{
+    const p=EC.proj();
+    p.empresa=document.getElementById('pEmpresa').value.trim();
+    p.resp=document.getElementById('pResp').value.trim();
+    p.dataRef=document.getElementById('pData').value.trim();
+    EC.salvar();
+  },350);
+}
+
+/* ---------- lista Setor → GHE ---------- */
+function render(){
+  const p=EC.proj(), el=document.getElementById('lista');
+  if(!p.setores.length){
+    el.innerHTML='<div class="empty">Nenhum setor ainda.<br>Crie um setor e, dentro dele, os GHEs — a varredura de cada GHE dispara as avaliações necessárias.</div>';
+    return;
+  }
+  let h='';
+  p.setores.forEach(s=>{
+    const abertoS=aberto.setor===s.id;
+    h+='<div class="setor'+(abertoS?' open':'')+'">'
+      +'<div class="setor-h" onclick="togSetor(\''+s.id+'\')"><span class="car">›</span>'
+      +'<span class="nm">'+esc(s.nome)+'</span><span class="mt">'+s.ghes.length+' GHE'+(s.ghes.length!==1?'s':'')+'</span></div>'
+      +'<div class="setor-b">';
+    if(!s.ghes.length) h+='<div class="empty" style="margin-bottom:8px">Nenhum GHE neste setor.</div>';
+    s.ghes.forEach(g=>{ h+=gheCard(s,g); });
+    h+='<button class="add-btn" onclick="abrirModal(\'ghe\',\''+s.id+'\')">＋ Novo GHE em '+esc(s.nome)+'</button>';
+    h+='<div style="display:flex;gap:8px;margin-top:8px">'
+      +'<button class="btn-g" style="flex:1" onclick="renomearSetor(\''+s.id+'\')">Renomear setor</button>'
+      +'<button class="btn-g" style="flex:1;color:var(--vermelho)" onclick="excluirSetor(\''+s.id+'\')">Excluir setor</button>'
+      +'</div>';
+    h+='</div></div>';
+  });
+  el.innerHTML=h;
+  if(window.ecFillIcons) ecFillIcons(el);
+}
+function gheCard(s,g){
+  if(!g.resultados)g.resultados={};
+  const gt=EC.gatilhos(g), vr=g.varreduraResumo, vd=EC.veredito(g);
+  const abertoG=aberto.ghe===g.id;
+  // chips de status
+  let chips='';
+  if(vr) chips+='<span class="chip'+(vr.pi>0?' pi':' ok')+'">Varredura '+vr.prog+'% · '+vr.pi+' PI</span>';
+  else chips+='<span class="chip">Varredura pendente</span>';
+  if(gt.pendentes) chips+='<span class="chip pd">'+gt.pendentes+' avaliação(ões) pendente(s)</span>';
+  else if(gt.concluidos) chips+='<span class="chip ok">Avaliações concluídas</span>';
+  const dot=vd.semDados?'':(vd.conforme?(gt.pendentes?'pend':'ok'):'no');
+  // ferramentas
+  let tools='';
+  tools+=toolRow('varredura.html','<span style="width:22px;height:22px;display:block" data-ico="varredura"></span><img src="img/varredura.webp" data-alt="varredura.webp" onerror="ecImgAlt(this)">','Varredura de campo','6 eixos + anexos — é ela que gera os gatilhos',
+                 vr?(vr.pi>0?'<span class="st gat">'+vr.pi+' PI</span>':'<span class="st ft">FEITA</span>'):'<span class="st gat">COMEÇAR</span>',g.id);
+  gt.lista.forEach(t=>{
+    const st=t.feito?'<span class="st ft">FEITO</span>':(t.ativo?'<span class="st gat">GATILHO</span>':'<span class="st lv">livre</span>');
+    const sub={iluminancia:'Média NHO 11, critérios e laudo',conforto:'Calor e ruído — veredito NR-17',
+               niosh:'RWL e IL do levantamento',corlett:'Percepção de desconforto por região',
+               kimlhc:'Levantar/segurar/carregar — escore e IE',kimpp:'Empurrar/puxar — escore e IE',
+               strain:'Esforço de mão/punho — SI e IE',
+               ocra:'Repetitivos de MMSS — checklist e IE',
+               lifft:'Carga cumulativa lombar — dano do dia e IE',reba:'Postura de corpo inteiro — escore e IE',
+               rula:'Postura MMSS/bancada — escore e IE',rosa:'Posto informatizado — escore e IE'}[t.id]||'';
+    const ico='<span style="width:22px;height:22px;display:block" data-ico="'+t.id+'"></span><img src="img/'+t.id+'.webp" data-alt="'+t.id+'.webp" onerror="ecImgAlt(this)">';
+    tools+=toolRow(t.href,ico,t.nome,sub,st,g.id);
+  });
+  let ext='';
+  if(gt.externos.length) ext='<div class="ext"><b>Métodos fora do app</b> (gatilhos da triagem biomecânica):<br>· '+gt.externos.map(esc).join('<br>· ')+'</div>';
+  let vdTxt='';
+  if(!vd.semDados) vdTxt='<div class="ext" style="background:'+(vd.conforme?'#e6f3ec':'#fbe4e5')+';border-color:'+(vd.conforme?'#bfe3cf':'#f1b6ba')+'">'
+    +'<b>Situação do GHE:</b> '+(vd.conforme?'sem não conformidade registrada até aqui.':'NÃO CONFORME — '+esc([...new Set(vd.motivos)].join(' · '))+'.')+'</div>';
+  return '<div class="ghe'+(abertoG?' open':'')+'">'
+    +'<div class="ghe-h" onclick="togGhe(\''+g.id+'\')"><span class="dot '+dot+'"></span>'
+    +'<span class="nm">'+esc(g.nome)+(g.setor_func?' <span style="font-weight:400;color:var(--suave);font-size:12px">· '+esc(g.setor_func)+'</span>':'')+'</span>'
+    +'<span class="chips">'+chips+'</span></div>'
+    +'<div class="ghe-b">'+tools+ext+vdTxt
+    +'<div class="ghe-actions">'
+    +'<a class="btn" style="text-decoration:none" href="relatorio.html?ghe='+g.id+'">📄 Relatório do GHE</a>'
+    +'<button class="btn-g" onclick="renomearGhe(\''+g.id+'\')">Renomear</button>'
+    +'<button class="btn-g" style="color:var(--vermelho)" onclick="excluirGhe(\''+s.id+'\',\''+g.id+'\')">Excluir</button>'
+    +'</div></div></div>';
+}
+function toolRow(href,ico,nome,sub,st,gheId){
+  return '<a class="tool" href="'+href+'?ghe='+gheId+'"><span class="ic">'+ico+'</span>'
+    +'<span class="tx"><span class="n">'+esc(nome)+'</span><br><span class="s">'+esc(sub)+'</span></span>'+st+'</a>';
+}
+function togSetor(id){ aberto.setor=aberto.setor===id?null:id; render(); }
+function togGhe(id){ aberto.ghe=aberto.ghe===id?null:id; render(); }
+
+/* ---------- novo / renomear / excluir ---------- */
+let modalKind=null, modalSetor=null;
+function abrirModal(kind,setorId){
+  modalKind=kind; modalSetor=setorId||null;
+  document.getElementById('modalTitle').textContent=kind==='setor'?'Novo setor':'Novo GHE';
+  const inp=document.getElementById('modalInput');
+  inp.value=''; inp.placeholder=kind==='setor'?'ex.: Produção / Moenda':'ex.: GHE-07 Operador de moenda';
+  document.getElementById('modalBg').classList.add('show'); setTimeout(()=>inp.focus(),80);
+}
+function fecharModal(){ document.getElementById('modalBg').classList.remove('show'); }
+function confirmarModal(){
+  const v=document.getElementById('modalInput').value.trim();
+  if(!v){alert('Digite o nome.');return;}
+  if(modalKind==='setor'){ const s=EC.novoSetor(v); aberto.setor=s.id; }
+  else { const g=EC.novoGhe(modalSetor,v); if(g){aberto.setor=modalSetor;aberto.ghe=g.id;} }
+  fecharModal(); render();
+}
+function renomearGhe(id){
+  const f=EC.findGhe(id); if(!f)return;
+  const v=prompt('Novo nome do GHE:',f.ghe.nome);
+  if(v&&v.trim()){ f.ghe.nome=v.trim(); EC.salvar(); render(); }
+}
+function renomearSetor(id){
+  const s=EC.proj().setores.find(x=>x.id===id); if(!s)return;
+  const v=prompt('Novo nome do setor:',s.nome);
+  if(v&&v.trim()){ s.nome=v.trim(); EC.salvar(); render(); }
+}
+function excluirSetor(id){
+  const p=EC.proj(); const s=p.setores.find(x=>x.id===id); if(!s)return;
+  const n=(s.ghes||[]).length;
+  if(!confirm('Excluir o setor "'+s.nome+'"'+(n?(' e os '+n+' GHE(s) dentro dele — com TODAS as varreduras e resultados'):'')+'?'))return;
+  if(n && !confirm('Tem certeza? Esta ação não pode ser desfeita. Dica: exporte um backup antes.'))return;
+  p.setores=p.setores.filter(x=>x.id!==id);
+  if(aberto.setor===id){aberto.setor=null;aberto.ghe=null;}
+  EC.salvar(); render(); EC.toastOk('Setor excluído.');
+}
+function excluirGhe(setorId,gheId){
+  const f=EC.findGhe(gheId); if(!f)return;
+  if(!confirm('Excluir "'+f.ghe.nome+'"? A varredura e os resultados deste GHE serão apagados.'))return;
+  const s=EC.proj().setores.find(x=>x.id===setorId);
+  s.ghes=s.ghes.filter(g=>g.id!==gheId);
+  EC.salvar(); render();
+}
+
+/* ---------- backup ---------- */
+function importar(inp){
+  const f=inp.files[0]; if(!f)return;
+  if(!confirm('Importar backup? O projeto atual deste aparelho será SUBSTITUÍDO pelo conteúdo do arquivo.')){inp.value='';return;}
+  EC.importar(f,ok=>{ inp.value=''; if(ok){carregarProj();render();refreshByline();EC.toastOk('Backup importado.');} });
+}
+
+/* ---------- marca ---------- */
+function refreshByline(){
+  const b=EC.brand();
+  document.getElementById('byline').textContent=b.nome?('por '+b.nome):'';
+  if(b.nome)document.getElementById('cfgNome').value=b.nome;
+  if(b.reg)document.getElementById('cfgReg').value=b.reg;
+  if(b.logo){const p=document.getElementById('cfgPrev');p.src=b.logo;p.style.display='inline-block';}
+}
+document.getElementById('cfgLogo').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(f.size>500000){alert('Logo muito grande. Use uma imagem de até ~500 KB.');return;}
+  const r=new FileReader();
+  r.onload=()=>{const p=document.getElementById('cfgPrev');p.src=r.result;p.style.display='inline-block';p.dataset.tmp=r.result;};
+  r.readAsDataURL(f);
+});
+function salvarBrand(){
+  const b=EC.brand();
+  b.nome=document.getElementById('cfgNome').value.trim();
+  b.reg=document.getElementById('cfgReg').value.trim();
+  const prev=document.getElementById('cfgPrev');
+  if(prev.dataset.tmp){b.logo=prev.dataset.tmp;if(prev.naturalWidth&&prev.naturalHeight)b.logoAsp=prev.naturalWidth/prev.naturalHeight;}
+  if(EC.salvarBrand(b)){refreshByline();EC.toastOk('Marca salva! Ela aparecerá nos laudos em PDF.');}
+}
+function limparBrand(){
+  if(!confirm('Apagar a marca configurada?'))return;
+  localStorage.removeItem('ec_brand');
+  document.getElementById('cfgNome').value='';document.getElementById('cfgReg').value='';
+  const p=document.getElementById('cfgPrev');p.style.display='none';p.removeAttribute('src');delete p.dataset.tmp;
+  refreshByline();
+}
+
+/* ---------- boot ---------- */
+carregarProj(); refreshByline();
+if(window.ecFillIcons) ecFillIcons(document);
+// abrir direto no GHE vindo de outra tela (?ghe=)
+(function(){
+  const id=new URLSearchParams(location.search).get('ghe');
+  if(id){ const f=EC.findGhe(id); if(f){aberto.setor=f.setor.id;aberto.ghe=id;} }
+})();
+render();
+</script>
+<script>
+/* BLINDAGEM (auditoria) · avisos do painel */
+(function(){
+  try{
+    if(window.EC && EC.diasSemBackup && EC.diasSemBackup()>=7){
+      const d=document.createElement('div'); d.id='ecAvisoBackup';
+      d.style.cssText='margin:10px 0;padding:12px 14px;border-radius:10px;background:#FFF2CC;border:1px solid #d8c063;color:#5a4a00;font-size:14px';
+      const dias=EC.diasSemBackup();
+      d.innerHTML='💾 <b>Backup atrasado:</b> '+(dias>=999?'este projeto NUNCA foi exportado':'última exportação há '+dias+' dias')+'. O trabalho de campo vive só neste navegador — clique em <b>⬇ Exportar backup</b> antes de continuar.';
+      const alvo=document.querySelector('.card')||document.body.firstElementChild;
+      alvo.parentNode.insertBefore(d,alvo);
+    }
+    if(window.EC && EC.temSnapshotImport && EC.temSnapshotImport()){
+      const u=document.createElement('div');
+      u.style.cssText='margin:6px 0;font-size:13px;color:#44423E';
+      u.innerHTML='↩ <a href="#" id="ecDesfazImp">Desfazer a última importação</a> (restaura o projeto como estava antes do import).';
+      const alvo=document.querySelector('.card')||document.body.firstElementChild;
+      alvo.parentNode.insertBefore(u,alvo.nextSibling);
+      document.getElementById('ecDesfazImp').onclick=function(ev){ ev.preventDefault();
+        if(confirm('Restaurar o projeto como estava ANTES da última importação? O conteúdo importado será descartado.')){ if(EC.desfazerImport()) location.reload(); } };
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

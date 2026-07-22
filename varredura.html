@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0D1B2A">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+
+<title>ErgoCampo · Varredura de Campo</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{
+    --navy:#0D1B2A; --azul:#1F3864; --azulmed:#2E5496;
+    --cinza:#5A6472; --linha:#E4E8EE; --fundo:#F5F7FA; --branco:#FFFFFF;
+    --na:#8892A0; --ok:#1F8A54; --pi:#C0392B; --ambar:#E0A800;
+    --nabg:#EEF1F5; --okbg:#E7F5EE; --pibg:#FBEBE9;
+    --sombra:0 1px 3px rgba(13,27,42,.08),0 1px 2px rgba(13,27,42,.06);
+    --sombra2:0 4px 16px rgba(13,27,42,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  [data-act]{cursor:pointer}
+  html,body{background:var(--fundo);color:var(--navy);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  body{padding-bottom:90px}
+  .safe{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
+  /* ---------- topo ---------- */
+  header{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;
+    padding:14px 16px;box-shadow:var(--sombra2)}
+  header .row{display:flex;align-items:center;gap:12px}
+  header h1{font-size:15px;font-weight:700;letter-spacing:.3px;flex:1;line-height:1.2}
+  header .sub{font-size:11px;opacity:.65;font-weight:500;letter-spacing:.5px;text-transform:uppercase}
+  .back{background:rgba(255,255,255,.12);border:0;color:#fff;width:38px;height:38px;
+    border-radius:10px;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .back:active{background:rgba(255,255,255,.25)}
+
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+
+  /* ---------- cartões ---------- */
+  .card{background:var(--branco);border-radius:14px;box-shadow:var(--sombra);
+    margin-bottom:12px;overflow:hidden}
+  .card-tap{cursor:pointer;transition:transform .08s}
+  .card-tap:active{transform:scale(.985)}
+  .card-body{padding:16px}
+  .card-title{font-size:17px;font-weight:700;color:var(--navy)}
+  .card-meta{font-size:13px;color:var(--cinza);margin-top:3px}
+  .card-arrow{float:right;color:var(--azulmed);font-size:22px;line-height:1}
+
+  .add-btn{width:100%;background:var(--branco);border:2px dashed var(--linha);
+    color:var(--azulmed);border-radius:14px;padding:16px;font-size:15px;font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+  .add-btn:active{background:#fff;border-color:var(--azulmed)}
+
+  .btn{background:var(--azul);color:#fff;border:0;border-radius:12px;padding:14px 18px;
+    font-size:15px;font-weight:600;cursor:pointer;width:100%;box-shadow:var(--sombra)}
+  .btn:active{background:var(--azulmed)}
+  .btn-ghost{background:transparent;color:var(--azulmed);box-shadow:none;border:1.5px solid var(--linha)}
+
+  /* ---------- progresso ---------- */
+  .prog{height:6px;background:var(--linha);border-radius:99px;overflow:hidden;margin-top:10px}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--azulmed),var(--ok));
+    border-radius:99px;transition:width .3s}
+  .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:99px;letter-spacing:.3px}
+  .pill.na{background:var(--nabg);color:var(--na)}
+  .pill.ok{background:var(--okbg);color:var(--ok)}
+  .pill.pi{background:var(--pibg);color:var(--pi)}
+
+  /* ---------- eixo ---------- */
+  .eixo{margin-bottom:12px}
+  .eixo-head{background:var(--azul);color:#fff;padding:13px 16px;border-radius:12px 12px 0 0;
+    display:flex;align-items:center;gap:10px;cursor:pointer}
+  .eixo-head.closed{border-radius:12px}
+  .eixo-num{background:rgba(255,255,255,.18);width:30px;height:30px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .eixo-tit{flex:1;font-weight:700;font-size:14px;line-height:1.25}
+  .eixo-tit small{display:block;font-weight:500;opacity:.7;font-size:11px;margin-top:1px}
+  .eixo-cnt{font-size:11px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px;font-weight:700}
+  .eixo-chev{font-size:18px;transition:transform .2s}
+  .eixo-chev.open{transform:rotate(180deg)}
+  .eixo-body{background:var(--branco);border-radius:0 0 12px 12px;box-shadow:var(--sombra)}
+
+  /* ---------- item ---------- */
+  .item{padding:14px 16px;border-bottom:1px solid var(--linha)}
+  .item:last-child{border-bottom:0}
+  .item-txt{font-size:14px;line-height:1.4;margin-bottom:3px}
+  .item-ref{font-size:11px;color:var(--azulmed);font-weight:600;margin-bottom:10px;display:inline-block}
+  .item.flag .item-txt{font-weight:600}
+  .seg{display:flex;gap:6px;margin-bottom:0}
+  .seg button{flex:1;border:1.5px solid var(--linha);background:var(--branco);color:var(--cinza);
+    padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;transition:all .12s}
+  .seg button:active{transform:scale(.96)}
+  .seg button.sel-na{background:var(--na);border-color:var(--na);color:#fff}
+  .seg button.sel-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .seg button.sel-pi{background:var(--pi);border-color:var(--pi);color:#fff}
+  .veredito-v{border-radius:14px;padding:16px 18px;margin:16px 0 8px;text-align:center;border:2px solid var(--linha);background:#fff}
+  .veredito-v.vok{background:var(--okbg);border-color:var(--ok)}
+  .veredito-v.vno{background:var(--pibg);border-color:var(--pi)}
+  .veredito-v.vpend{background:var(--nabg);border-color:var(--na)}
+  .veredito-v .vv-t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--azulmed);font-weight:700}
+  .veredito-v .vv-r{font-size:19px;font-weight:800;margin-top:3px;color:var(--navy)}
+  .veredito-v.vok .vv-r{color:var(--ok)}
+  .veredito-v.vno .vv-r{color:var(--pi)}
+  .veredito-v .vv-s{font-size:12.5px;color:#4a5563;margin-top:5px;line-height:1.4}
+  .obsger{margin:6px 0 22px}
+  .obsger label{display:block;font-size:12px;font-weight:700;color:var(--azulmed);margin-bottom:6px}
+  .obsger textarea{width:100%;min-height:72px;border:1.5px solid var(--linha);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;color:var(--navy);resize:vertical;box-sizing:border-box}
+  .toggle-sn{display:flex;gap:5px;flex:0 0 auto}
+  .toggle-sn button{padding:5px 13px;border:1px solid var(--linha);background:#fff;border-radius:99px;font-size:12px;font-weight:600;color:var(--suave);cursor:pointer;font-family:inherit}
+  .toggle-sn button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tri-btn{display:block;margin-top:8px;text-align:center;padding:11px;background:var(--azul);color:#fff;border-radius:9px;font-size:13px;font-weight:700;text-decoration:none}
+  .tri-btn:active{background:var(--azulmed)}
+  .tri-soon{margin-top:8px;padding:8px 10px;background:#f2f5f9;border:1px dashed var(--linha);border-radius:9px;font-size:11.5px;color:var(--suave);text-align:center}
+  .vv-count{display:flex;justify-content:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .vv-count span{font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:99px}
+  .vv-count .cok{background:var(--okbg);color:var(--ok)}
+  .vv-count .cna{background:var(--nabg);color:var(--na)}
+  .vv-count .cpi{background:var(--pibg);color:var(--pi)}
+  .pilist{background:#fff;border:1px solid var(--linha);border-left:4px solid var(--pi);border-radius:12px;padding:12px 14px;margin:10px 0 8px}
+  .pilist-t{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--pi);margin-bottom:8px}
+  .pi-item{font-size:13px;color:var(--navy);padding:8px 0;border-top:1px solid var(--linha);line-height:1.45}
+  .pi-item:first-of-type{border-top:0;padding-top:2px}
+  .pi-eixo{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--azul);padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:middle}
+  .pi-obs{font-size:12px;color:var(--azulmed);margin-top:3px;font-style:italic}
+  .eixo-cnt.ecok{background:var(--okbg);color:var(--ok)}
+  .eixo-cnt.ecpi{background:var(--pibg);color:var(--pi)}
+  .obs{width:100%;margin-top:10px;border:1.5px solid var(--linha);border-radius:9px;
+    padding:9px 11px;font-size:13px;font-family:inherit;resize:vertical;min-height:0;height:40px;
+    color:var(--navy);background:var(--fundo);display:none}
+  .obs.show{display:block}
+  .obs:focus{outline:none;border-color:var(--azulmed);background:#fff}
+  .obs::placeholder{color:#A8B0BC}
+
+  /* medições / dados */
+  .measure{padding:14px 16px;background:linear-gradient(180deg,#FFFDF5,#fff);border-bottom:1px solid var(--linha)}
+  .measure-t{font-size:12px;font-weight:800;color:var(--ambar);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mfield label{font-size:11px;color:var(--cinza);font-weight:600;display:block;margin-bottom:3px}
+  .mfield input{width:100%;border:1.5px solid var(--linha);border-radius:8px;padding:8px 10px;
+    font-size:14px;font-family:inherit;color:var(--navy)}
+  .mfield input:focus{outline:none;border-color:var(--azulmed)}
+
+  /* triagem eixo 5 */
+  .tri{padding:12px 16px;border-bottom:1px solid var(--linha)}
+  .tri-fam{font-size:13px;font-weight:600;margin-bottom:8px;line-height:1.3}
+  .tri-fam .met{display:block;font-size:11px;color:var(--azulmed);font-weight:600;margin-top:2px}
+  .fdfo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .fdfo .tog{border:1.5px solid var(--linha);background:#fff;color:var(--cinza);width:38px;height:38px;
+    border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}
+  .fdfo .tog.on{background:var(--azul);border-color:var(--azul);color:#fff}
+  .fdfo .verdict{margin-left:auto;font-size:12px;font-weight:800;padding:7px 12px;border-radius:9px}
+  .verdict.v{background:var(--okbg);color:var(--ok)}
+  .verdict.r{background:var(--pibg);color:var(--pi)}
+
+  /* cabeçalho ficha */
+  .fic{background:var(--branco);border-radius:14px;box-shadow:var(--sombra);padding:16px;margin-bottom:12px}
+  .fic h3{font-size:13px;color:var(--azulmed);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;font-weight:700}
+  .fic .fg{margin-bottom:10px}
+  .fic label{font-size:12px;color:var(--cinza);font-weight:600;display:block;margin-bottom:3px}
+  .fic input,.fic select,.fic textarea{width:100%;border:1.5px solid var(--linha);border-radius:9px;padding:10px 12px;
+    font-size:14px;font-family:inherit;color:var(--navy);background:#fff}
+  .fic textarea{resize:vertical;line-height:1.5;min-height:56px}
+  .fic input:focus,.fic select:focus,.fic textarea:focus{outline:none;border-color:var(--azulmed);box-shadow:0 0 0 3px rgba(43,108,176,.12)}
+  .perfil{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .perfil button{flex:1;min-width:70px;border:1.5px solid var(--linha);background:#fff;color:var(--cinza);
+    padding:9px 6px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}
+  .perfil button.on{background:var(--azulmed);border-color:var(--azulmed);color:#fff}
+
+  /* rodapé fixo */
+  .footbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--linha);
+    padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;
+    display:flex;gap:10px;align-items:center;box-shadow:0 -2px 12px rgba(13,27,42,.06)}
+  .footbar .info{flex:1;font-size:12px;color:var(--cinza)}
+  .footbar .info b{color:var(--navy);font-size:15px}
+  .footbar button{width:auto;padding:12px 20px;flex-shrink:0}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--cinza)}
+  .empty .ic{font-size:44px;margin-bottom:12px;opacity:.5}
+  .empty p{font-size:14px;margin-bottom:4px}
+  .empty .sm{font-size:12px;opacity:.7}
+
+  .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--navy);color:#fff;padding:11px 20px;border-radius:99px;font-size:13px;font-weight:600;
+    opacity:0;transition:all .3s;z-index:100;pointer-events:none;box-shadow:var(--sombra2)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .sumline{display:flex;gap:8px;margin-top:8px}
+  .modal-bg{position:fixed;inset:0;background:rgba(13,27,42,.5);z-index:200;display:flex;
+    align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal-bg.show{opacity:1;pointer-events:auto}
+  .modal{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:760px;padding:20px;
+    padding-bottom:calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s}
+  .modal-bg.show .modal{transform:translateY(0)}
+  .modal h3{font-size:17px;margin-bottom:14px}
+  .modal input{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:12px;
+    font-size:15px;margin-bottom:10px;font-family:inherit}
+  .modal input:focus{outline:none;border-color:var(--azulmed)}
+
+  .mini-acts{position:absolute;right:38px;top:50%;transform:translateY(-50%);display:flex;gap:6px}
+  .mini-acts button{width:30px;height:30px;border-radius:8px;border:1px solid var(--linha,#d5dbe3);background:#fff;font-size:14px;cursor:pointer;color:#61707f;line-height:1}
+  .card-body{position:relative;padding-right:112px}
+  .ia-eixo{flex:0 0 auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 11px inherit;font-family:inherit;padding:5px 9px;border-radius:16px;cursor:pointer;margin-right:8px}
+  .na-eixo{flex:0 0 auto;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 11px inherit;font-family:inherit;padding:5px 9px;border-radius:16px;cursor:pointer;margin-right:6px}
+  .na-eixo.on{background:#61707f;border-color:#61707f;color:#fff}
+  .eixo-head.eixo-na{opacity:.72}
+  .eixo-head.eixo-na .eixo-chev{display:none}
+  .ia-eixo:active{background:rgba(255,255,255,.3)}
+  .iaov{position:fixed;inset:0;background:rgba(10,18,28,.6);display:none;align-items:flex-end;justify-content:center;z-index:95}
+  .iaov.show{display:flex}
+  .iabox{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:#1b2431}
+  .iabox h3{font-size:15px;margin-bottom:2px}
+  .iabox .ctx{font-size:12px;color:#61707f;margin-bottom:10px}
+  .iabox textarea{width:100%;min-height:88px;border:1.5px solid #d5dbe3;border-radius:10px;padding:11px;font-size:15px;font-family:inherit;resize:vertical}
+  .iabox .row{display:flex;gap:8px;margin-top:10px}
+  .iabox .row button,.iabox .row a{flex:1;text-align:center;text-decoration:none;padding:11px 6px;border-radius:10px;font:600 13px inherit;font-family:inherit;cursor:pointer;border:1px solid #d5dbe3;background:#fff;color:#24435c}
+  .iabox .row .go{background:#1f8a54;border-color:#1f8a54;color:#fff}
+</style>
+</head>
+<body class="safe">
+<a href="index.html" style="display:flex;align-items:center;gap:6px;background:#0f1a2e;color:#e8c85a;text-decoration:none;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;padding:9px 16px;letter-spacing:.02em;border-bottom:1px solid rgba(255,255,255,.10)">‹ Menu ErgoCampo</a>
+
+<header>
+  <div class="row">
+    <button class="back" id="backBtn" style="display:none" onclick="goBack()">‹</button>
+    <div style="flex:1">
+      <div class="sub">ErgoCampo · Varredura de Campo</div>
+      <h1 id="hTitle">Setores</h1>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" id="app"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Novo</h3>
+    <input id="modalInput" placeholder="Digite o nome" autocomplete="off">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn" onclick="confirmModal()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DADOS DO CHECKLIST — os 6 eixos + fechamento
+   Fonte: Ficha de Varredura Unificada ErgoCampo
+   ============================================================ */
+const EIXOS = EC.EIXOS;
+const PERFIS=[["A","Administrativo"],["B","Fabricação/oficina"],["C","Máquina fixa"],["D","Campo/externo"]];
+
+/* ============================================================
+   ESTADO — salvo no aparelho (localStorage)
+   ============================================================ */
+/* A varredura agora lê e grava direto no projeto unificado (ec_projeto_v1).
+   Dados antigos do 'voaseg_v1' são migrados automaticamente pelo ec-core. */
+let DB = EC.proj();
+function save(){
+  // mantém o resumo do GHE atualizado — é ele que alimenta o painel e o relatório consolidado
+  const g=getGhe&&view.gheId?getGhe():null;
+  if(g){ const r=resumoGhe(g); g.varreduraResumo={ok:r.ok,na:r.na,pi:r.pi,piList:r.piList,prog:gheProgresso(g),quando:EC.hoje()}; }
+  EC.salvar();
+}
+function uid(){ return EC.uid(); }
+
+let view={screen:'setores',setorId:null,gheId:null,openEixo:null};
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const app=document.getElementById('app');
+const hTitle=document.getElementById('hTitle');
+const backBtn=document.getElementById('backBtn');
+
+function render(){
+  backBtn.style.display = view.screen==='setores' ? 'none':'flex';
+  if(view.screen==='setores') renderSetores();
+  else if(view.screen==='ghes') renderGhes();
+  else if(view.screen==='check') renderCheck();
+}
+
+function renderSetores(){
+  hTitle.textContent='Setores';
+  let h='';
+  if(DB.setores.length===0){
+    h+=`<div class="empty"><div class="ic">▦</div><p>Nenhum setor ainda</p>
+        <p class="sm">Crie um setor para começar a varredura</p></div>`;
+  }
+  DB.setores.forEach(s=>{
+    const ng=s.ghes.length;
+    const prog=setorProgresso(s);
+    h+=`<div class="card card-tap" data-act="openSetor" data-id="${s.id}"><div class="card-body">
+      <span class="card-arrow">›</span>
+      <span class="mini-acts"><button data-act="renSetor" data-id="${s.id}">✎</button><button data-act="delSetor" data-id="${s.id}">🗑</button></span>
+      <div class="card-title">${esc(s.nome)}</div>
+      <div class="card-meta">${ng} GHE${ng!==1?'s':''} · ${prog}% preenchido</div>
+      <div class="prog"><i style="width:${prog}%"></i></div>
+    </div></div>`;
+  });
+  h+=`<button class="add-btn" onclick="askNew('setor')">＋ Novo setor</button>`;
+  app.innerHTML=h;
+}
+
+function renderGhes(){
+  const s=getSetor();
+  hTitle.textContent=s.nome;
+  let h=`<div class="card"><div class="card-body" style="padding:14px 16px">
+     <div class="card-meta" style="margin:0">Setor · ${s.ghes.length} GHE${s.ghes.length!==1?'s':''}</div></div></div>`;
+  if(s.ghes.length===0){
+    h+=`<div class="empty"><div class="ic">◪</div><p>Nenhum GHE neste setor</p>
+        <p class="sm">Cada GHE terá seu próprio checklist dos 6 eixos</p></div>`;
+  }
+  s.ghes.forEach(g=>{
+    const p=gheProgresso(g);
+    const pi=contaPI(g);
+    h+=`<div class="card card-tap" data-act="openGhe" data-id="${g.id}"><div class="card-body">
+      <span class="mini-acts"><button data-act="renGhe" data-id="${g.id}">✎</button><button data-act="delGhe" data-id="${g.id}">🗑</button></span>
+      <span class="card-arrow">›</span>
+      <div class="card-title">${esc(g.nome)}</div>
+      <div class="card-meta">${g.setor_func||'Função não informada'} · ${p}% preenchido</div>
+      <div class="prog"><i style="width:${p}%"></i></div>
+      <div class="sumline">${pi>0?`<span class="pill pi">${pi} PI</span>`:`<span class="pill ok">sem PI</span>`}</div>
+    </div></div>`;
+  });
+  h+=`<button class="add-btn" onclick="askNew('ghe')">＋ Novo GHE neste setor</button>`;
+  app.innerHTML=h;
+}
+
+function renderCheck(){
+  const g=getGhe();
+  hTitle.textContent=g.nome;
+  let h='';
+  // cabeçalho da ficha
+  h+=`<div class="fic">
+    <h3>Cabeçalho do GHE</h3>
+    <div class="fg"><label>Setor / função</label><input value="${esc(g.setor_func||'')}" oninput="setField('setor_func',this.value)" placeholder="ex.: Moenda / operador"></div>
+    <div class="mgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>Efetivo observado</label><input value="${esc(g.efetivo||'')}" oninput="setField('efetivo',this.value)" inputmode="numeric" placeholder="nº"></div>
+      <div class="fg"><label>Data da varredura</label><input value="${esc(g.data||'')}" oninput="setField('data',this.value)" placeholder="dd/mm/aaaa"></div>
+    </div>
+    <div class="fg"><label>Avaliador</label><input value="${esc(g.avaliador||'')}" oninput="setField('avaliador',this.value)" placeholder="nome"></div>
+    <div class="fg"><label>Jornada efetiva</label><input value="${esc(g.jornada||'')}" oninput="setField('jornada',this.value)" placeholder="ex.: 8h/dia · 44h/sem · pausas não estruturadas · exposição efetiva ~6h/turno"></div>
+    <div class="fg"><label>Funções / cargos do GHE (com efetivo H/M)</label><textarea style="min-height:56px" oninput="setField('funcoes',this.value)" placeholder="ex.: Operador de moenda 6H/1M · Auxiliar 3H/1M · Encarregado 1H">${esc(g.funcoes||'')}</textarea></div>
+    <div class="fg"><label>Descrição do setor (ambiente)</label><textarea style="min-height:56px" oninput="setField('descSetor',this.value)" placeholder="ex.: galpão coberto, piso em concreto com desnível junto à moega, circulação compartilhada com esteira…">${esc(g.descSetor||'')}</textarea></div>
+    <div class="fg"><label>Descrição da atividade real (como observada)</label><textarea style="min-height:64px" oninput="setField('descAtiv',this.value)" placeholder="ex.: recepção de sacos 25 kg paletizados, transporte ~3 m, içamento e despejo na moega (borda 1,40 m)… ciclo 4 min, ~90 ciclos/turno">${esc(g.descAtiv||'')}</textarea></div>
+    <div class="fg"><label>Critério de agrupamento do GHE (NR-01, 1.5.4.3.1)</label><textarea style="min-height:56px" oninput="setField('criterio',this.value)" placeholder="ex.: funções agrupadas por similaridade do perfil de exposição — mesma frente, mesmas exigências. Exclusões registradas: …">${esc(g.criterio||'')}</textarea></div>
+    <div class="fg"><label>Perfil de ativação</label>
+      <div class="perfil">${PERFIS.map(p=>`<button class="${g.perfil===p[0]?'on':''}" onclick="setField('perfil','${p[0]}')">${p[0]} ${p[1]}</button>`).join('')}</div>
+    </div>
+  </div>`;
+
+  // eixos
+  EIXOS.forEach(E=>{
+    const open = view.openEixo===E.n;
+    const cnt = eixoResumo(g,E);
+    const est = eixoConforme(g,E);
+    const ecls = est==='ok'?'ecok':(est==='pi'?'ecpi':'');
+    const emark = est==='ok'?'✓ ':(est==='pi'?'● ':'');
+    const naMarcado = !!(g.eixoNA&&g.eixoNA[E.n]);
+    const naBtn = `<button class="na-eixo ${naMarcado?'on':''}" data-act="toggleNA" data-eixo="${E.n}" title="Marcar o eixo inteiro como Não Aplicável">${naMarcado?'N/A ✓':'N/A'}</button>`;
+    h+=`<div class="eixo">
+      <div class="eixo-head ${open?'':'closed'} ${naMarcado?'eixo-na':''}" data-act="toggleEixo" data-eixo="${E.n}">
+        <div class="eixo-num">${E.n}</div>
+        <div class="eixo-tit">${E.t}<small>${E.sub}</small></div>
+        ${naBtn}
+        <button class="ia-eixo" data-act="iaEixo" data-eixo="${E.n}" title="Perguntar à IA sobre este eixo">✦ IA</button>
+        <div class="eixo-cnt ${ecls}">${naMarcado?'N/A':emark+cnt}</div>
+        <div class="eixo-chev ${open?'open':''}">⌄</div>
+      </div>`;
+    if(open){
+      h+=`<div class="eixo-body">`;
+      if(E.tipo==='check'){
+        E.itens.forEach((it,i)=>{
+          const key=E.n+'_'+i;
+          const st=(g.resp&&g.resp[key])||{};
+          h+=itemHtml(E.n,i,it,st);
+        });
+      } else if(E.tipo==='triagem'){
+        E.familias.forEach((fam,i)=>{
+          const key='T'+E.n+'_'+i;
+          const st=(g.resp&&g.resp[key])||{};
+          h+=triHtml(E.n,i,fam,st);
+        });
+      }
+      // medições ambientais
+      if(E.medicao){
+        const m=g.medicoes||{};
+        h+=`<div class="measure">
+          <div class="measure-t">▸ Medições obrigatórias do GHE</div>
+          <div class="mgrid">
+            <div class="mfield"><label>Iluminância (lux)</label><input value="${esc(m.lux||'')}" oninput="setMed('lux',this.value)" inputmode="decimal"></div>
+            <div class="mfield"><label>Ruído (dB A)</label><input value="${esc(m.ruido||'')}" oninput="setMed('ruido',this.value)" inputmode="decimal"></div>
+            <div class="mfield"><label>Temperatura (°C)</label><input value="${esc(m.temp||'')}" oninput="setMed('temp',this.value)" inputmode="decimal"></div>
+            <div class="mfield"><label>Umidade (%)</label><input value="${esc(m.umid||'')}" oninput="setMed('umid',this.value)" inputmode="decimal"></div>
+          </div></div>`;
+      }
+      // dados de entrada dos métodos (eixo 4)
+      if(E.dados){
+        const d=g.dados||{};
+        h+=`<div class="measure" style="background:linear-gradient(180deg,#F3F7FF,#fff)">
+          <div class="measure-t" style="color:var(--azulmed)">▸ Dados de entrada dos métodos</div>
+          <div class="mgrid">
+            <div class="mfield"><label>Ciclo (min)</label><input value="${esc(d.ciclo||'')}" oninput="setDado('ciclo',this.value)" inputmode="decimal"></div>
+            <div class="mfield"><label>Ciclos/turno</label><input value="${esc(d.ciclos||'')}" oninput="setDado('ciclos',this.value)" inputmode="numeric"></div>
+            <div class="mfield"><label>Pausas reais</label><input value="${esc(d.pausas||'')}" oninput="setDado('pausas',this.value)"></div>
+            <div class="mfield"><label>Exposição (h/turno)</label><input value="${esc(d.expo||'')}" oninput="setDado('expo',this.value)" inputmode="decimal"></div>
+          </div></div>`;
+      }
+      // agentes físicos — resultado do laudo da empresa (referência) — eixo 3
+      if(E.agentes){
+        const ag=g.agentes||{};
+        const res=g.resultados||{};
+        const temIlum=res.iluminancia&&(Array.isArray(res.iluminancia)?res.iluminancia.length:true);
+        const temConf=res.conforto&&(Array.isArray(res.conforto)?res.conforto.length:true);
+        h+=`<div class="measure" style="background:linear-gradient(180deg,#F3F7FF,#fff)">
+          <div class="measure-t" style="color:var(--azulmed)">▸ Medições deste GHE — feitas no app (NR-17)</div>
+          <div style="font-size:11.5px;color:var(--suave);margin:0 0 8px;line-height:1.5">A medição é feita no app próprio (mais completa) e o resultado volta para este GHE. A varredura só aponta.</div>
+          <a href="app.html?ghe=${g.id}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border:1px solid var(--linha);border-radius:10px;margin-bottom:7px;text-decoration:none;color:var(--navy)"><span style="font-size:13.5px;font-weight:600">☀ Iluminância (NHO-11)</span><span style="font-size:12px;font-weight:700;color:${temIlum?'#1f8a54':'#2E5496'}">${temIlum?'✓ medida · abrir':'▸ medir'}</span></a>
+          <a href="conforto.html?ghe=${g.id}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border:1px solid var(--linha);border-radius:10px;text-decoration:none;color:var(--navy)"><span style="font-size:13.5px;font-weight:600">🌡 Conforto — calor e ruído (NR-17)</span><span style="font-size:12px;font-weight:700;color:${temConf?'#1f8a54':'#2E5496'}">${temConf?'✓ medido · abrir':'▸ medir'}</span></a>
+        </div>`;
+        const AG=[['ruido','Ruído ocupacional (exposição significativa / setor fabril)'],['calor','Calor / sobrecarga térmica (fonte de calor no posto)'],['vci','Vibração de corpo inteiro (VCI)'],['vmb','Vibração mão-braço (VMB)']];
+        h+=`<div class="measure" style="background:linear-gradient(180deg,#FFF7F0,#fff)">
+          <div class="measure-t" style="color:#9a6a00">▸ Agentes físicos de risco à saúde — rastreio</div>
+          <div style="font-size:11.5px;color:var(--azulmed);margin:0 0 4px;line-height:1.5">Não é medição sua — é <b>rastreio</b>. Se o agente existe no posto, referencie o resultado do laudo e do inventário de risco (PGR) da empresa.</div>`;
+        AG.forEach(([k,nome])=>{
+          const a=ag[k]||{};
+          h+=`<div style="border:1px solid var(--linha);border-radius:10px;padding:10px;margin-top:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span style="font-size:13px;font-weight:600;color:var(--navy)">${nome}</span>
+              <div class="toggle-sn">
+                <button class="${a.sim===true?'on':''}" onclick="setAgenteTgl('${k}','sim',true)">Sim</button>
+                <button class="${a.sim===false?'on':''}" onclick="setAgenteTgl('${k}','sim',false)">Não</button>
+              </div>
+            </div>`;
+          if(a.sim===true){
+            h+=`<div style="margin-top:8px">
+              <input placeholder="Resultado do laudo (ex.: 88 dB(A) · acima do LT)" value="${esc(a.valor||'')}" oninput="setAgente('${k}','valor',this.value)" style="width:100%;font-size:14px;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;margin-bottom:6px;box-sizing:border-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0">
+                <span style="font-size:12px;color:var(--azulmed)">Consta no inventário de risco (PGR), com medidas de controle/extinção?</span>
+                <div class="toggle-sn">
+                  <button class="${a.pgr===true?'on':''}" onclick="setAgenteTgl('${k}','pgr',true)">Sim</button>
+                  <button class="${a.pgr===false?'on':''}" onclick="setAgenteTgl('${k}','pgr',false)">Não</button>
+                </div>
+              </div>
+              <textarea placeholder="Observação (medidas previstas, EPI, pausas, encaminhamento…)" oninput="setAgente('${k}','obs',this.value)" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;resize:vertical;min-height:44px;box-sizing:border-box">${esc(a.obs||'')}</textarea>
+            </div>`;
+          }
+          h+=`</div>`;
+        });
+        h+=`<div style="margin-top:10px"><label style="display:block;font-size:11px;font-weight:600;color:var(--azulmed);margin-bottom:4px">Laudo de referência (nº / data / responsável)</label><input value="${esc(ag.ref||'')}" oninput="setAgenteRef(this.value)" placeholder="Ex.: LTCAT 2025 · rev. 02/2026 · Eng. Fulano" style="width:100%;font-size:14px;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;box-sizing:border-box"></div>`;
+        h+=`</div>`;
+      }
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+  });
+  // resultado final da varredura + observações gerais
+  const _R=resumoGhe(g), _prog=gheProgresso(g);
+  let vcls,vtxt,vsub;
+  if(_prog<100){vcls='vpend';vtxt='Varredura incompleta ('+_prog+'%)';vsub='Responda todos os itens para concluir o veredito.';}
+  else if(_R.pi===0){vcls='vok';vtxt='GHE CONFORME';vsub='Nenhum ponto de intervenção. Manter monitoramento.';}
+  else{vcls='vno';vtxt='NÃO CONFORME';vsub=_R.pi+' ponto(s) de intervenção para a matriz de risco e o plano de ação.';}
+  h+=`<div class="veredito-v ${vcls}">
+    <div class="vv-t">Resultado da varredura</div>
+    <div class="vv-r">${vtxt}</div>
+    <div class="vv-count"><span class="cok">${_R.ok} Conforme</span><span class="cna">${_R.na} N/A</span><span class="cpi">${_R.pi} PI</span></div>
+    <div class="vv-s">${vsub}</div>
+  </div>`;
+  if(_R.piList.length){
+    h+=`<div class="pilist"><div class="pilist-t">Pontos de intervenção — ${_R.piList.length}</div>`;
+    _R.piList.forEach(p=>{ h+=`<div class="pi-item"><span class="pi-eixo">Eixo ${p.eixo}</span> ${esc(p.txt)}${p.obs?`<div class="pi-obs">→ ${esc(p.obs)}</div>`:''}</div>`; });
+    h+=`</div>`;
+  }
+  // GATILHOS → avaliações complementares disparadas pela varredura
+  const _gt=EC.gatilhos(g);
+  const _ativos=_gt.lista.filter(t=>t.ativo);
+  if(_ativos.length||_gt.externos.length||(_gt.alertas&&_gt.alertas.length)){
+    h+=`<div id="gatilhos" style="background:#fff;border:1px solid var(--linha);border-radius:12px;padding:14px;margin-top:12px;scroll-margin-top:60px">
+      <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#24435c;margin-bottom:9px">Avaliações disparadas pela varredura</div>`;
+    _ativos.forEach(t=>{
+      const st=t.feito
+        ? '<span style="font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;background:#e6f3ec;color:#15683e">FEITO</span>'
+        : '<span style="font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;background:#fdf1dc;color:#b7791f">PENDENTE</span>';
+      h+=`<a href="${t.href}?ghe=${g.id}" style="display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--linha);border-radius:9px;margin-bottom:7px;text-decoration:none;color:inherit">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;font-weight:600">${esc(t.nome)}</span>${t.motivo?`<span style="display:block;font-size:11px;color:var(--suave);margin-top:1px">disparado por: ${esc(t.motivo)}</span>`:''}</span>${st}</a>`;
+    });
+    if(_gt.alertas&&_gt.alertas.length){
+      _gt.alertas.forEach(a=>{
+        h+=`<div style="font-size:12px;color:#6b5500;background:#fff8e6;border:1px solid #e8c85a;border-radius:9px;padding:9px 11px;line-height:1.55;margin-bottom:7px">⚠ ${esc(a)}</div>`;
+      });
+    }
+    if(_gt.externos.length){
+      h+=`<div style="font-size:12px;color:#24435c;background:#eef3f7;border:1px solid var(--linha);border-radius:9px;padding:9px 11px;line-height:1.55"><b>Métodos fora do app:</b><br>· ${_gt.externos.map(esc).join('<br>· ')}</div>`;
+    }
+    h+=`<a href="consultor.html?ghe=${g.id}" style="display:block;text-align:center;margin-top:9px;padding:10px;border:1.5px dashed var(--linha);border-radius:9px;text-decoration:none;color:#24435c;font-size:13px;font-weight:600">🤖 Em dúvida? Consultar o ergonomista IA sobre este GHE</a>`;
+    h+=`</div>`;
+  }
+  h+=`<div class="obsger"><label>Verbalizações dos trabalhadores (citação fiel, sem identificação)</label><textarea placeholder='Ex.: "No fim do turno a lombar já não aguenta" — operador, 12 anos de função…' oninput="setField('verbal',this.value)">${esc(g.verbal||'')}</textarea></div>`;
+  h+=`<div class="obsger"><label>Observações gerais do GHE</label><textarea placeholder="Síntese, contexto, encaminhamentos…" oninput="setField('obsGeral',this.value)">${esc(g.obsGeral||'')}</textarea></div>`;
+  app.innerHTML=h;
+  let fb=document.getElementById('footbar');
+  if(!fb){fb=document.createElement('div');fb.className='footbar';fb.id='footbar';document.body.appendChild(fb);}
+  const p=gheProgresso(g), pi=contaPI(g);
+  fb.innerHTML=`<div class="info"><b>${p}%</b> preenchido · ${pi} item(ns) PI</div>
+    <button class="btn" onclick="exportGhe()">Exportar</button>`;
+}
+function itemHtml(en,i,it,st){
+  const key=en+'_'+i;
+  const sel=st.v||'';
+  return `<div class="item ${it.flag?'flag':''}">
+    <div class="item-txt">${it.x}</div>
+    <span class="item-ref">${it.r}</span>
+    <div class="seg">
+      <button class="${sel==='NA'?'sel-na':''}" onclick="setResp('${key}','NA')">N/A</button>
+      <button class="${sel==='OK'?'sel-ok':''}" onclick="setResp('${key}','OK')">OK</button>
+      <button class="${sel==='PI'?'sel-pi':''}" onclick="setResp('${key}','PI')">PI</button>
+    </div>
+    <textarea class="obs ${(sel==='PI'||sel==='NA'||st.obs)?'show':''}" placeholder="${sel==='NA'?'Justificar por que não se aplica…':sel==='PI'?'Evidência / encaminhamento / método…':'Observação (opcional)…'}" oninput="setObs('${key}',this.value)">${esc(st.obs||'')}</textarea>
+  </div>`;
+}
+function triHtml(en,i,fam,st){
+  const key='T'+en+'_'+i;
+  const F=st.F,D=st.D,Fo=st.Fo;
+  const verm = F||D||Fo;
+  let botao='';
+  if(verm){
+    const g=getGhe();
+    const metodo=fam.m.split(' ')[0];
+    if(fam.app && g){
+      const tipo=fam.app.replace('.html','');
+      const res=(g.resultados||{})[tipo];
+      const feito=res&&(Array.isArray(res)?res.length:true);
+      botao=`<a href="${fam.app}?ghe=${g.id}" class="tri-btn">${feito?'✓ '+metodo+' aplicado · abrir':'▸ Abrir '+metodo}</a>`;
+      if(fam.app2){
+        const t2=fam.app2.replace('.html',''), r2=(g.resultados||{})[t2], f2=r2&&(Array.isArray(r2)?r2.length:true);
+        const nome2=fam.app2.replace('.html','').toUpperCase();
+        botao+=`<a href="${fam.app2}?ghe=${g.id}" class="tri-btn" style="margin-top:6px;background:var(--azulmed)">${f2?'✓ '+nome2+' aplicado · abrir':'▸ Abrir '+nome2}</a>`;
+      }
+    } else {
+      botao=`<div class="tri-soon">Método indicado: <b>${fam.m}</b> — ferramenta em breve</div>`;
+    }
+  }
+  return `<div class="tri">
+    <div class="tri-fam">${fam.f}<span class="met">→ ${fam.m}</span></div>
+    <div class="fdfo">
+      <button class="tog ${F?'on':''}" onclick="setTri('${key}','F')">F</button>
+      <button class="tog ${D?'on':''}" onclick="setTri('${key}','D')">D</button>
+      <button class="tog ${Fo?'on':''}" onclick="setTri('${key}','Fo')">Fo</button>
+      <span class="verdict ${verm?'r':'v'}">${verm?'VERMELHO → método':'Verde → excluir'}</span>
+    </div>
+    <textarea class="obs ${(verm||st.obs)?'show':''}" placeholder="${verm?'Descrever exposição p/ o método…':'Descrever exclusão: o quê · quantas vezes · tempo · sem carga…'}" oninput="setTriObs('${key}',this.value)">${esc(st.obs||'')}</textarea>
+    ${botao}
+  </div>`;
+}
+
+/* ============================================================
+   AÇÕES
+   ============================================================ */
+function getSetor(){return DB.setores.find(s=>s.id===view.setorId)}
+function getGhe(){const s=getSetor();return s&&s.ghes.find(g=>g.id===view.gheId)}
+
+function openSetor(id){view.setorId=id;view.screen='ghes';render()}
+function openGhe(id){view.gheId=id;view.screen='check';view.openEixo='1';render()}
+function toggleEixo(n){
+  const g=getGhe();
+  if(g&&g.eixoNA&&g.eixoNA[n]) return; // eixo N/A não abre; desmarcar pelo botão N/A
+  const abrindo = view.openEixo!==n;
+  view.openEixo = abrindo ? n : null;
+  render();
+  if(abrindo){
+    requestAnimationFrame(()=>{
+      const el=document.querySelector('.eixo-head[data-eixo="'+n+'"]');
+      if(el){
+        const y=el.getBoundingClientRect().top + window.scrollY - 54; // desconta a barra fixa
+        window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+      }
+    });
+  }
+}
+function goBack(){
+  if(view.screen==='check'){view.screen='ghes';const fb=document.getElementById('footbar');if(fb)fb.remove();}
+  else if(view.screen==='ghes'){view.screen='setores';view.setorId=null}
+  render();
+}
+
+function setResp(key,val){
+  const g=getGhe();g.resp=g.resp||{};g.resp[key]=g.resp[key]||{};
+  g.resp[key].v = g.resp[key].v===val?'':val;
+  save();render();
+}
+function setObs(key,val){const g=getGhe();g.resp=g.resp||{};g.resp[key]=g.resp[key]||{};g.resp[key].obs=val;save()}
+function setPrazo(key,val){const g=getGhe();g.resp=g.resp||{};g.resp[key]=g.resp[key]||{};g.resp[key].prazo=val;save()}
+function setTri(key,which){const g=getGhe();g.resp=g.resp||{};g.resp[key]=g.resp[key]||{};g.resp[key][which]=!g.resp[key][which];save();render()}
+function setTriObs(key,val){const g=getGhe();g.resp=g.resp||{};g.resp[key]=g.resp[key]||{};g.resp[key].obs=val;save()}
+function setField(f,v){const g=getGhe();g[f]=v;save();if(f==='perfil')render()}
+function setMed(f,v){const g=getGhe();g.medicoes=g.medicoes||{};g.medicoes[f]=v;save()}
+function setDado(f,v){const g=getGhe();g.dados=g.dados||{};g.dados[f]=v;save()}
+function setAgente(k,f,v){const g=getGhe();g.agentes=g.agentes||{};g.agentes[k]=g.agentes[k]||{};g.agentes[k][f]=v;save()}
+function setAgenteRef(v){const g=getGhe();g.agentes=g.agentes||{};g.agentes.ref=v;save()}
+function setAgenteTgl(k,f,v){const g=getGhe();g.agentes=g.agentes||{};g.agentes[k]=g.agentes[k]||{};g.agentes[k][f]=v;save();render()}
+
+/* progresso e resumos */
+function eixoAtivado(g,E){ return EC.eixoAtivado(g,E);
+}
+function totalItens(g){let n=0;EIXOS.forEach(E=>{ if(E.opcional && !eixoAtivado(g,E)) return; n+=E.tipo==='triagem'?E.familias.length:E.itens.length});return n}
+function gheProgresso(g){
+  if(!g.resp)return 0;let done=0;
+  EIXOS.forEach(E=>{
+    if(E.opcional && !eixoAtivado(g,E)) return;
+    if(E.tipo==='triagem'){E.familias.forEach((f,i)=>{const s=g.resp['T'+E.n+'_'+i];if(s&&(s.F||s.D||s.Fo||s.obs))done++})}
+    else{E.itens.forEach((it,i)=>{const s=g.resp[E.n+'_'+i];if(s&&s.v)done++})}
+  });
+  const tot=totalItens(g);
+  return tot?Math.round(done/tot*100):0;
+}
+function contaPI(g){if(!g.resp)return 0;let n=0;Object.values(g.resp).forEach(s=>{if(s.v==='PI'||s.F||s.D||s.Fo)n++});return n}
+function resumoGhe(g){
+  let ok=0,na=0,pi=0; const piList=[];
+  EIXOS.forEach(E=>{
+    if(E.opcional && !eixoAtivado(g,E)) return;
+    if(E.tipo==='triagem'){
+      E.familias.forEach((f,i)=>{const s=(g.resp&&g.resp['T'+E.n+'_'+i])||{};
+        const fat=[s.F?'F':'',s.D?'D':'',s.Fo?'Fo':''].filter(Boolean).join('·');
+        if(fat){pi++;piList.push({eixo:E.n,txt:f.f+' ('+fat+' → '+f.m+')',obs:s.obs||''});}
+      });
+    } else {
+      E.itens.forEach((it,i)=>{const s=(g.resp&&g.resp[E.n+'_'+i])||{};
+        if(s.v==='OK')ok++; else if(s.v==='NA')na++; else if(s.v==='PI'){pi++;piList.push({eixo:E.n,k:E.n+'_'+i,txt:it.x,ref:it.r||'',obs:s.obs||''});}
+      });
+    }
+  });
+  return {ok,na,pi,piList};
+}
+function eixoConforme(g,E){ // 'ok' | 'pi' | 'parcial'
+  if(!g.resp) return 'parcial';
+  let resp=0,tot=0,pi=0;
+  if(E.tipo==='triagem'){ tot=E.familias.length;
+    E.familias.forEach((f,i)=>{const s=g.resp['T'+E.n+'_'+i];if(s&&(s.F||s.D||s.Fo||s.obs)){resp++;if(s.F||s.D||s.Fo)pi++;}}); }
+  else { tot=E.itens.length;
+    E.itens.forEach((it,i)=>{const s=g.resp[E.n+'_'+i];if(s&&s.v){resp++;if(s.v==='PI')pi++;}}); }
+  if(pi>0) return 'pi';
+  if(resp>=tot && tot>0) return 'ok';
+  return 'parcial';
+}
+function eixoResumo(g,E){
+  if(!g.resp)return E.tipo==='triagem'?E.familias.length+' fam.':'0/'+E.itens.length;
+  if(E.tipo==='triagem'){let v=0;E.familias.forEach((f,i)=>{const s=g.resp['T'+E.n+'_'+i];if(s&&(s.F||s.D||s.Fo))v++});return v+' verm.'}
+  let done=0,pi=0;E.itens.forEach((it,i)=>{const s=g.resp[E.n+'_'+i];if(s&&s.v){done++;if(s.v==='PI')pi++}});
+  return done+'/'+E.itens.length+(pi?' · '+pi+'PI':'');
+}
+function setorProgresso(s){if(s.ghes.length===0)return 0;let t=0;s.ghes.forEach(g=>t+=gheProgresso(g));return Math.round(t/s.ghes.length)}
+
+/* modal novo */
+let modalKind=null;
+function askNew(kind){modalKind=kind;document.getElementById('modalTitle').textContent=kind==='setor'?'Novo setor':'Novo GHE';
+  document.getElementById('modalInput').value='';document.getElementById('modalInput').placeholder=kind==='setor'?'ex.: Produção / Moenda':'ex.: GHE-07 Operador de moenda';
+  document.getElementById('modalBg').classList.add('show');setTimeout(()=>document.getElementById('modalInput').focus(),250)}
+function closeModal(){document.getElementById('modalBg').classList.remove('show')}
+function confirmModal(){
+  const v=document.getElementById('modalInput').value.trim();if(!v){return}
+  if(modalKind==='setor'){DB.setores.push({id:uid(),nome:v,ghes:[]})}
+  else{getSetor().ghes.push({id:uid(),nome:v,resp:{},medicoes:{},dados:{},resultados:{}})}
+  save();closeModal();render();toast(modalKind==='setor'?'Setor criado':'GHE criado');
+}
+document.getElementById('modalInput').addEventListener('keydown',e=>{if(e.key==='Enter')confirmModal()});
+
+/* ============================================================
+   EXPORTAR — gera PDF visual com marca ErgoCampo
+   ============================================================ */
+function exportGhe(){
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('Abra o app com internet uma vez para carregar o PDF');return}
+  toast('Gerando PDF…');
+  setTimeout(()=>{ try{ buildPDF() }catch(e){ console.error(e); toast('Erro ao gerar PDF') } },60);
+}
+
+function buildPDF(){
+  const g=getGhe(), s=getSetor();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm',format:'a4'});
+  const W=210, H=297, M=15;               // margens
+  const NAVY=[13,27,42], AZUL=[31,56,100], AZULMED=[46,84,150];
+  const CINZA=[90,100,114], LINHA=[228,232,238];
+  const OK=[31,138,84], PI=[192,57,43], NA=[136,146,160], AMBAR=[224,168,0];
+  let y=0;
+
+  function newpage(){ doc.addPage(); y=M; header(true); }
+  function need(h){ if(y+h > H-16){ newpage(); } }
+
+  function header(cont){
+    doc.setFillColor(...NAVY); doc.rect(0,0,W,cont?14:26,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica','bold'); doc.setFontSize(cont?9:13);
+    doc.text((function(){try{var n=JSON.parse(localStorage.getItem('ec_brand')||'{}').nome;return n?n.toUpperCase():'ERGOCAMPO'}catch(e){return 'ERGOCAMPO'}})(), M, cont?9:11);;try{if(!cont){var _B=JSON.parse(localStorage.getItem('ec_brand')||'{}');if(_B.logo){var _f=_B.logo.indexOf('image/png')>-1?'PNG':'JPEG';var _h=13,_a=_B.logoAsp||3,_w=_h*_a;if(_w>48){_w=48;_h=_w/_a;}try{doc.addImage(_B.logo,_f,W-M-_w,(26-_h)/2,_w,_h);}catch(e){}}}}catch(e){}
+    doc.setFont('helvetica','normal'); doc.setFontSize(cont?7:8);
+    doc.setTextColor(200,208,218);
+    if(cont){ doc.text('Varredura de Campo · '+g.nome, W-M, 9, {align:'right'}); }
+    else{
+      doc.text('RELATÓRIO DE VARREDURA DE CAMPO — AEP', M, 18);
+      doc.text('Ficha por GHE · seis eixos · instrumento de campo', M, 23);
+    }
+    doc.setTextColor(0,0,0);
+    y = cont?20:32;
+  }
+
+  function footer(){
+    const pages=doc.internal.getNumberOfPages();
+    for(let i=1;i<=pages;i++){
+      doc.setPage(i);
+      doc.setDrawColor(...LINHA); doc.line(M,H-12,W-M,H-12);
+      doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...CINZA);
+      doc.text((function(){try{var b=JSON.parse(localStorage.getItem('ec_brand')||'{}');var s=b.nome||'ErgoCampo';if(b.reg)s+=' \u00b7 '+b.reg;return s}catch(e){return 'ErgoCampo'}})()+' · Varredura de campo · NR-17', M, H-8);
+      doc.text('Pág. '+i+'/'+pages, W-M, H-8, {align:'right'});
+    }
+  }
+
+  function chip(txt,color,x,yy){
+    doc.setFillColor(...color); const w=doc.getTextWidth(txt)+5;
+    doc.roundedRect(x,yy-3.4,w,5,1,1,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+    doc.text(txt,x+2.5,yy); return w;
+  }
+
+  // ---------- CAPA / CABEÇALHO ----------
+  header(false);
+  y=40;
+  doc.setFillColor(245,247,250); doc.roundedRect(M,y,W-2*M,34,2,2,'F');
+  doc.setTextColor(...AZUL); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+  doc.text(g.nome, M+6, y+10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...CINZA);
+  const info1=`Setor: ${s.nome}    ·    Função: ${g.setor_func||'—'}    ·    Efetivo observado: ${g.efetivo||'—'}`;
+  const info2=`Data da varredura: ${g.data||'—'}    ·    Avaliador: ${g.avaliador||'—'}`;
+  const perfilNome=(PERFIS.find(p=>p[0]===g.perfil)||['','—'])[1];
+  const info3=`Jornada: ${g.jornada||'—'}    ·    Perfil de ativação: ${g.perfil?g.perfil+' '+perfilNome:'—'}`;
+  doc.text(info1,M+6,y+18); doc.text(info2,M+6,y+24); doc.text(info3,M+6,y+30);
+  y+=42;
+
+  // ---------- RESUMO ----------
+  const prog=gheProgresso(g), pi=contaPI(g), _rz=resumoGhe(g);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...NAVY);
+  doc.text('Síntese da varredura',M,y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...CINZA);
+  doc.text(`Preenchimento: ${prog}%     ·     ${_rz.ok} Conforme   ·   ${_rz.na} N/A   ·   ${_rz.pi} PI`,M,y); y+=4;
+  // barra
+  doc.setFillColor(...LINHA); doc.roundedRect(M,y,W-2*M,3,1.5,1.5,'F');
+  doc.setFillColor(...AZULMED); doc.roundedRect(M,y,(W-2*M)*prog/100,3,1.5,1.5,'F');
+  y+=8;
+  // veredito
+  let _vcol,_vtx;
+  if(prog<100){_vcol=NA;_vtx='VARREDURA INCOMPLETA ('+prog+'%)';}
+  else if(pi===0){_vcol=OK;_vtx='GHE CONFORME — nenhum ponto de intervencao';}
+  else{_vcol=PI;_vtx='NAO CONFORME — '+pi+' ponto(s) de intervencao (PI)';}
+  need(10);
+  doc.setDrawColor(..._vcol); doc.setLineWidth(0.5); doc.roundedRect(M,y,W-2*M,8,1.5,1.5,'S');
+  doc.setTextColor(..._vcol); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+  doc.text(_vtx, W/2, y+5.2, {align:'center'}); y+=13;
+  // lista consolidada de PI
+  if(_rz.piList.length){
+    need(9);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...PI);
+    doc.text('Pontos de intervencao (PI) — '+_rz.piList.length,M,y); y+=5;
+    _rz.piList.forEach(p=>{
+      const li=doc.splitTextToSize('[Eixo '+p.eixo+']  '+p.txt, W-2*M-4);
+      need(li.length*3.9+3);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...NAVY);
+      doc.text(li,M+2,y); y+=li.length*3.9;
+      if(p.obs){ const oo=doc.splitTextToSize('     -> '+p.obs, W-2*M-6); need(oo.length*3.6); doc.setTextColor(...AZULMED); doc.text(oo,M+2,y); y+=oo.length*3.6; }
+      y+=1.8;
+    });
+    y+=3;
+  }
+  // observacoes gerais
+  if(g.obsGeral && g.obsGeral.trim()){
+    const _oL=doc.splitTextToSize(g.obsGeral.trim(), W-2*M-4);
+    need(9+_oL.length*4);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...NAVY);
+    doc.text('Observacoes gerais do GHE',M,y); y+=5;
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA);
+    doc.text(_oL,M,y); y+=_oL.length*4+4;
+  }
+
+  // ---------- EIXOS ----------
+  EIXOS.forEach(E=>{
+    need(16);
+    // faixa do eixo
+    doc.setFillColor(...AZUL); doc.roundedRect(M,y,W-2*M,8,1.5,1.5,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+    doc.text(`EIXO ${E.n}  ·  ${E.t}`, M+4, y+5.4);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(210,218,228);
+    doc.text(E.sub, W-M-4, y+5.4, {align:'right'});
+    y+=11; doc.setTextColor(0,0,0);
+
+    if(E.tipo==='check'){
+      E.itens.forEach((it,i)=>{
+        const st=(g.resp&&g.resp[E.n+'_'+i])||{};
+        const stat=st.v||'';
+        const txtLines=doc.splitTextToSize(it.x, W-2*M-24);
+        const obsLines= st.obs? doc.splitTextToSize('→ '+st.obs, W-2*M-8):[];
+        const blockH = 3.5 + txtLines.length*4 + (obsLines.length?obsLines.length*3.6+1:0) + 3;
+        need(blockH);
+        // status chip
+        let col = stat==='OK'?OK: stat==='PI'?PI: stat==='NA'?NA: LINHA;
+        const label = stat==='NA'?'N/A': stat||'—';
+        doc.setFillColor(...col); doc.roundedRect(M,y-3,10,5,1,1,'F');
+        doc.setTextColor(stat?255:120,stat?255:120,stat?255:120);
+        doc.setFont('helvetica','bold'); doc.setFontSize(7);
+        doc.text(label, M+5, y+0.5, {align:'center'});
+        // texto do item
+        doc.setTextColor(...NAVY); doc.setFont('helvetica', stat==='PI'?'bold':'normal'); doc.setFontSize(8.5);
+        doc.text(txtLines, M+14, y);
+        let yy=y+txtLines.length*4;
+        // ref
+        doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...AZULMED);
+        doc.text(it.r, M+14, yy-0.5);
+        // obs
+        if(obsLines.length){
+          doc.setTextColor(...CINZA); doc.setFontSize(7.5);
+          doc.text(obsLines, M+14, yy+3.5); yy+=obsLines.length*3.6+1;
+        }
+        y=yy+3.5;
+        doc.setDrawColor(...LINHA); doc.setLineWidth(0.1); doc.line(M,y-1.5,W-M,y-1.5);
+      });
+      // medições
+      if(E.medicao){const m=g.medicoes||{};
+        need(12);
+        doc.setFillColor(255,253,245); doc.roundedRect(M,y-2,W-2*M,11,1,1,'F');
+        doc.setTextColor(...AMBAR); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+        doc.text('MEDIÇÕES OBRIGATÓRIAS DO GHE', M+3, y+2.5);
+        doc.setTextColor(...NAVY); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+        doc.text(`Iluminância: ${m.lux||'—'} lux     Ruído: ${m.ruido||'—'} dB(A)     Temperatura: ${m.temp||'—'} °C     Umidade: ${m.umid||'—'} %`, M+3, y+7);
+        y+=13;
+      }
+      if(E.dados){const d=g.dados||{};
+        need(12);
+        doc.setFillColor(243,247,255); doc.roundedRect(M,y-2,W-2*M,11,1,1,'F');
+        doc.setTextColor(...AZULMED); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+        doc.text('DADOS DE ENTRADA DOS MÉTODOS', M+3, y+2.5);
+        doc.setTextColor(...NAVY); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+        doc.text(`Ciclo: ${d.ciclo||'—'} min     Ciclos/turno: ${d.ciclos||'—'}     Pausas: ${d.pausas||'—'}     Exposição: ${d.expo||'—'} h/turno`, M+3, y+7);
+        y+=13;
+      }
+      if(E.agentes){const ag=g.agentes||{};
+        const NM={ruido:'Ruído ocupacional',calor:'Calor / sobrecarga térmica',vci:'Vibração corpo inteiro',vmb:'Vibração mão-braço'};
+        const pres=Object.keys(NM).filter(k=>ag[k]&&ag[k].sim===true);
+        if(pres.length|| (ag.ref&&ag.ref.trim())){
+          need(10);
+          doc.setTextColor(...AMBAR); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+          doc.text('AGENTES FÍSICOS DE RISCO À SAÚDE (RASTREIO · LAUDO/PGR DA EMPRESA)', M+3, y+2.5); y+=6;
+          doc.setFontSize(8);
+          pres.forEach(k=>{ const a=ag[k]; need(5);
+            doc.setTextColor(...AZULMED); doc.setFont('helvetica','bold'); doc.text(NM[k]+':',M+3,y);
+            const linha=(a.valor||'presente')+'   [PGR c/ medidas: '+(a.pgr===true?'Sim':(a.pgr===false?'Não':'—'))+']';
+            doc.setFont('helvetica','normal'); doc.setTextColor(...NAVY); const vl=doc.splitTextToSize(String(linha),W-2*M-52); doc.text(vl,M+50,y); y+=Math.max(4.6,vl.length*4.2);
+            if(a.obs&&a.obs.trim()){ doc.setFont('helvetica','italic'); doc.setTextColor(97,112,127); const ol=doc.splitTextToSize('→ '+a.obs,W-2*M-8); need(ol.length*3.8); doc.text(ol,M+6,y); y+=ol.length*3.9; }
+          });
+          if(ag.ref&&ag.ref.trim()){ need(5); doc.setFont('helvetica','bold'); doc.setTextColor(...AZULMED); doc.text('Laudo de referência:',M+3,y); doc.setFont('helvetica','normal'); doc.setTextColor(...NAVY); doc.text(String(ag.ref),M+50,y); y+=5; }
+          y+=3;
+        }
+      }
+    } else if(E.tipo==='triagem'){
+      E.familias.forEach((f,i)=>{
+        const st=(g.resp&&g.resp['T'+E.n+'_'+i])||{};
+        const verm=st.F||st.D||st.Fo;
+        const famLines=doc.splitTextToSize(f.f, W-2*M-40);
+        const obsLines= st.obs? doc.splitTextToSize('→ '+st.obs, W-2*M-8):[];
+        need(6+famLines.length*4+(obsLines.length?obsLines.length*3.6:0));
+        const col=verm?PI:OK; const lbl=verm?'VERMELHO':'verde';
+        doc.setFillColor(...col); doc.roundedRect(M,y-3,verm?16:11,5,1,1,'F');
+        doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(6.8);
+        doc.text(lbl, M+(verm?8:5.5), y+0.4, {align:'center'});
+        doc.setTextColor(...NAVY); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+        doc.text(famLines, M+20, y);
+        let yy=y+famLines.length*4;
+        doc.setFontSize(7); doc.setTextColor(...AZULMED);
+        const marks=verm?('('+[st.F?'F':'',st.D?'D':'',st.Fo?'Fo':''].filter(Boolean).join('+')+') → '+f.m):('→ '+f.m);
+        doc.text(marks, M+20, yy-0.5);
+        if(obsLines.length){doc.setTextColor(...CINZA);doc.setFontSize(7.5);doc.text(obsLines,M+20,yy+3.5);yy+=obsLines.length*3.6;}
+        y=yy+3.5; doc.setDrawColor(...LINHA); doc.line(M,y-1.5,W-M,y-1.5);
+      });
+    }
+    y+=4;
+  });
+
+  // ---------- ITENS PI CONSOLIDADOS ----------
+  const piList=[];
+  EIXOS.forEach(E=>{
+    if(E.tipo==='check')E.itens.forEach((it,i)=>{const st=(g.resp&&g.resp[E.n+'_'+i])||{};if(st.v==='PI')piList.push({e:E.n,t:it.x,o:st.obs})});
+    if(E.tipo==='triagem')E.familias.forEach((f,i)=>{const st=(g.resp&&g.resp['T'+E.n+'_'+i])||{};if(st.F||st.D||st.Fo)piList.push({e:E.n,t:f.f+' → '+f.m,o:st.obs})});
+  });
+  need(20);
+  doc.setFillColor(...PI); doc.roundedRect(M,y,W-2*M,8,1.5,1.5,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+  doc.text('ITENS EM PI — encaminhados para a matriz de risco do GHE', M+4, y+5.4);
+  y+=12; doc.setTextColor(0,0,0);
+  if(piList.length===0){
+    doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(...CINZA);
+    doc.text('Nenhum item em PI registrado nesta varredura.', M+2, y); y+=6;
+  } else {
+    piList.forEach((p,idx)=>{
+      const lines=doc.splitTextToSize(`${idx+1}.  [Eixo ${p.e}]  ${p.t}${p.o?'  —  '+p.o:''}`, W-2*M-4);
+      need(lines.length*4+2);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...NAVY);
+      doc.text(lines, M+2, y); y+=lines.length*4+1.5;
+    });
+  }
+  y+=6;
+  need(20);
+  doc.setDrawColor(...LINHA); doc.line(M,y,W-M,y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...CINZA);
+  doc.text('Assinatura do avaliador: __________________________________________     Data: ____/____/______', M, y);
+  y+=8;
+  doc.setFontSize(7.5); doc.setFont('helvetica','italic');
+  const nota=doc.splitTextToSize('Este instrumento integra o Manual Metodológico ErgoCampo. O preenchimento em campo é insumo da ficha de inventário do GHE; a gradação de risco (NRO, PC) é realizada na etapa de análise, com a régua da metodologia.', W-2*M);
+  doc.text(nota, M, y);
+
+  footer();
+
+  const fname=`Varredura_${(g.nome||'GHE').replace(/[^a-zA-Z0-9]/g,'_')}.pdf`;
+  // no celular: abre a folha de compartilhamento com o arquivo; no PC: baixa
+  try{
+    const blob=doc.output('blob');
+    const file=new File([blob],fname,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'Varredura '+g.nome}).then(()=>toast('PDF pronto')).catch(()=>{doc.save(fname);toast('PDF salvo')});
+    } else { doc.save(fname); toast('PDF salvo'); }
+  }catch(e){ doc.save(fname); toast('PDF salvo'); }
+}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function esc(s){return(s==null?'':''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ============================================================
+   iOS FIX — delegação de eventos.
+   Safari iOS não dispara onclick inline em <div> de forma
+   confiável. Interceptamos o toque e roteamos manualmente.
+   ============================================================ */
+document.addEventListener('click', function(ev){
+  const el = ev.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.getAttribute('data-act');
+  const id  = el.getAttribute('data-id');
+  if(act==='openSetor') openSetor(id);
+  else if(act==='openGhe') openGhe(id);
+  else if(act==='toggleEixo') toggleEixo(el.getAttribute('data-eixo'));
+  else if(act==='renSetor'){ ev.stopPropagation(); const s=DB.setores.find(x=>x.id===id);
+    const v=prompt('Novo nome do setor:',s?s.nome:''); if(v&&v.trim()&&s){s.nome=v.trim();save();render();} }
+  else if(act==='delSetor'){ ev.stopPropagation(); const s=DB.setores.find(x=>x.id===id); if(!s)return;
+    const n=(s.ghes||[]).length;
+    if(confirm('Excluir o setor "'+s.nome+'"'+(n?(' e os '+n+' GHE(s) com todas as fichas e resultados'):'')+'?')
+       &&(!n||confirm('Tem certeza? Não dá para desfazer. Dica: exporte um backup no painel antes.'))){
+      DB.setores=DB.setores.filter(x=>x.id!==id); save(); render(); } }
+  else if(act==='renGhe'){ ev.stopPropagation(); const st=getSetor(); const g=st&&st.ghes.find(x=>x.id===id);
+    const v=prompt('Novo nome do GHE:',g?g.nome:''); if(v&&v.trim()&&g){g.nome=v.trim();save();render();} }
+  else if(act==='delGhe'){ ev.stopPropagation(); const st=getSetor(); const g=st&&st.ghes.find(x=>x.id===id); if(!g)return;
+    if(confirm('Excluir o GHE "'+g.nome+'"? A varredura e os resultados dele serão apagados.')){
+      st.ghes=st.ghes.filter(x=>x.id!==id); save(); render(); } }
+  else if(act==='iaEixo'){ ev.stopPropagation(); abrirIA(el.getAttribute('data-eixo')); }
+  else if(act==='toggleNA'){ ev.stopPropagation();
+    const g=getGhe(); if(!g) return; const n=el.getAttribute('data-eixo');
+    // ITEM 5 OS: o Eixo 6 (psicossocial) NÃO admite N/A.
+    if(String(n)==='6'){
+      const atual=(g.eixo6&&g.eixo6.estado)||'';
+      const op=prompt('Eixo 6 — psicossocial (N/A não é admitido).\nDigite 1 = Avaliado (COPSOQ)\nDigite 2 = Avaliação programada — rastreio COPSOQ (exige prazo)', atual==='aval'?'1':atual==='prog'?'2':'');
+      if(op==='1'){ g.eixo6={estado:'aval'}; }
+      else if(op==='2'){
+        const pz=prompt('Prazo do rastreio COPSOQ (AAAA-MM-DD) — obrigatório para emitir o inventário:',(g.eixo6&&g.eixo6.prazo)||'');
+        g.eixo6={estado:'prog',prazo:(pz||'').trim()};
+      } else return;
+      save(); render(); return;
+    }
+    if(!g.eixoNA) g.eixoNA={};
+    if(g.eixoNA[n]){ delete g.eixoNA[n]; delete (g.eixoNAJust||{})[n]; }
+    else {
+      if(!confirm('Marcar o EIXO '+n+' inteiro como Não Aplicável (N/A)? Os itens deste eixo não precisarão ser respondidos.')) return;
+      // ITEM 3 (estado 4) em nível de eixo: fundamento obrigatório (≥20), data e responsável
+      const j=prompt('JUSTIFICATIVA OBRIGATÓRIA — por que o eixo '+n+' não é pertinente a este GHE (sai impressa no inventário):');
+      if(!j||!j.trim()){ alert('Informe a justificativa do N/A do eixo.'); return; }
+      if(!g.eixoNAJust) g.eixoNAJust={};
+      g.eixoNAJust[n]={txt:j.trim(),quando:EC.hoje(),resp:(EC.proj().resp||'')};
+      g.eixoNA[n]=true; if(view.openEixo===n) view.openEixo=null;
+    }
+    save(); render();
+  }
+}, false);
+
+/* ===== Pergunta rápida à IA — contexto do eixo + GHE ===== */
+function abrirIA(eixoN){
+  const E=EIXOS.find(x=>String(x.n)===String(eixoN));
+  const g=getGhe&&view.gheId?getGhe():null;
+  const st=getSetor?getSetor():null;
+  let ov=document.getElementById('iaov');
+  if(!ov){
+    ov=document.createElement('div'); ov.id='iaov'; ov.className='iaov';
+    ov.innerHTML='<div class="iabox">'
+      +'<h3>✦ Perguntar ao ergonomista IA</h3>'
+      +'<div class="ctx" id="iaCtx"></div>'
+      +'<textarea id="iaTxt" placeholder="Descreva a dúvida como você vê em campo. Ex.: a mesa parece baixa e não tem apoio de antebraço — preciso medir algo? Disparo algum método?"></textarea>'
+      +'<div class="row">'
+      +'<button onclick="document.getElementById(\'iaov\').classList.remove(\'show\')">Fechar</button>'
+      +'<button onclick="iaEnviar(\'copiar\')">Copiar</button>'
+      +'<a class="go" href="#" onclick="return iaEnviar(\'claude\')">Claude</a>'
+      +'<a class="go" style="background:#24435c;border-color:#24435c" href="#" onclick="return iaEnviar(\'chatgpt\')">ChatGPT</a>'
+      +'</div></div>';
+    ov.addEventListener('click',e=>{ if(e.target===ov) ov.classList.remove('show'); });
+    document.body.appendChild(ov);
+  }
+  ov.dataset.eixo=eixoN;
+  document.getElementById('iaCtx').textContent='Contexto enviado junto: Eixo '+E.n+' — '+E.t
+    +(g?(' · GHE '+g.nome):'')+(st?(' · setor '+st.nome):'');
+  document.getElementById('iaTxt').value='';
+  ov.classList.add('show');
+  setTimeout(()=>document.getElementById('iaTxt').focus(),80);
+}
+function iaEnviar(modo){
+  const ov=document.getElementById('iaov');
+  const E=EIXOS.find(x=>String(x.n)===String(ov.dataset.eixo));
+  const g=getGhe&&view.gheId?getGhe():null;
+  const st=getSetor?getSetor():null;
+  const duv=(document.getElementById('iaTxt').value||'').trim();
+  if(!duv){ alert('Escreva a dúvida.'); return false; }
+  const p='Você é um ergonomista sênior (20+ anos, NR-17, NHO 11, ISO 11228, OCRA, REBA/RULA, ROSA, Corlett). '
+   +'Estou EM CAMPO, no meio de uma varredura ergonômica por GHE, preenchendo o Eixo '+E.n+' — '+E.t
+   +(E.sub?(' ('+E.sub+')'):'')+'.'
+   +(st?(' Setor: '+st.nome+'.'):'')+(g?(' GHE: '+g.nome+(g.setor_func?(' — '+g.setor_func):'')+'.'):'')
+   +'\n\nMINHA DÚVIDA AGORA: '+duv
+   +'\n\nResponda de forma CURTA e prática, para eu agir ainda no posto: '
+   +'1) Marco OK, N/A ou PI neste caso? 2) Preciso MEDIR algo (o quê, como, referência)? '
+   +'3) Dispara algum método (NIOSH, KIM, OCRA, REBA/RULA, ROSA, Strain, Corlett)? '
+   +'4) O que registrar/fotografar como evidência. Cite itens de norma por número. Máx. 3 perguntas se faltar dado essencial.';
+  if(modo==='copiar'){
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(p):Promise.reject())
+      .then(()=>toast('Pergunta copiada — cole no seu app de IA'))
+      .catch(()=>{ prompt('Copie o texto:',p); });
+    return false;
+  }
+  const url=modo==='claude'?'https://claude.ai/new?q='+encodeURIComponent(p):'https://chatgpt.com/?q='+encodeURIComponent(p);
+  window.open(url,'_blank');
+  return false;
+}
+
+/* Deep link: ?ghe=ID abre direto na ficha do GHE (contexto vindo do painel).
+   #gatilhos (retorno pós-salvamento das ferramentas) abre a ficha com os
+   eixos recolhidos e rola direto até "Avaliações disparadas pela varredura". */
+const _voltouDeFerramenta = location.hash==='#gatilhos';
+(function(){
+  const id=new URLSearchParams(location.search).get('ghe');
+  if(!id) return;
+  for(const s of DB.setores){
+    const g=(s.ghes||[]).find(x=>x.id===id);
+    if(g){ view={screen:'check',setorId:s.id,gheId:id,openEixo:_voltouDeFerramenta?null:'1'}; EC.setCtx(id); break; }
+  }
+})();
+render();
+if(_voltouDeFerramenta && view.screen==='check'){
+  requestAnimationFrame(()=>{
+    const el=document.getElementById('gatilhos')||document.querySelector('.veredito-v');
+    if(el){
+      const y=el.getBoundingClientRect().top + window.scrollY - 58;
+      window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+    }
+    // limpa o hash para F5 não repetir a rolagem
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  });
+}
+</script>
+</body>
+</html>

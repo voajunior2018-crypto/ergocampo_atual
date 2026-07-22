@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ErgoCampo · Relatório consolidado</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12202e">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#12202e;--tinta2:#24435c;--verde:#1f8a54;--verde-d:#15683e;--linha:#d5dbe3;--papel:#f5f7f8;--branco:#fff;--texto:#1b2431;--suave:#61707f;--amarelo:#b7791f;--vermelho:#b4232a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:100px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0d1824;color:var(--verde);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header{background:var(--tinta);color:#fff;padding:20px 16px;border-bottom:3px solid var(--verde)}
+  header h1{font-size:20px;font-weight:600}
+  header p{font-size:12.5px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .box{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:8px 0 3px}
+  select{width:100%;font-size:15px;padding:10px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit;background:#fff}
+  .ghe-prev{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:10px}
+  .ghe-prev h3{font-size:15px;color:var(--tinta)}
+  .ghe-prev .st{font-size:12px;color:var(--suave);margin:3px 0 8px}
+  .ln{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-top:1px solid #eef1f4}
+  .ln .k{color:var(--tinta2);font-weight:600}
+  .ln .v{text-align:right}
+  .b-ok{color:var(--verde-d);font-weight:700}.b-no{color:var(--vermelho);font-weight:700}.b-pd{color:var(--amarelo);font-weight:700}
+  .empty{text-align:center;color:var(--suave);padding:26px 12px;font-size:13.5px;line-height:1.6;background:var(--branco);border:1px dashed var(--linha);border-radius:12px}
+  .fab{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linha);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+  .btn{background:var(--verde);color:#fff;border:none;padding:13px 22px;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;width:100%;max-width:520px}
+  .btn:active{background:var(--verde-d)}
+  .nota{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--tinta2);line-height:1.55;margin-bottom:12px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu">‹ Painel ErgoCampo</a>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/relatorio.webp" data-alt="relatorio.webp" onerror="ecImgAlt(this)" style="width:46px;height:46px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>Relatório consolidado</h1>
+  <p>Varredura + avaliações de cada GHE em um único PDF</p></div></div>
+</header>
+
+<div class="wrap">
+  <div class="box">
+    <label>Abrangência do relatório</label>
+    <select id="escopo" onchange="render()"></select>
+  </div>
+  <div class="box" style="padding:12px 14px">
+    <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--tinta);margin:0;cursor:pointer">
+      <input type="checkbox" id="optCompleto" checked style="width:19px;height:19px;accent-color:var(--verde)">
+      Incluir o checklist completo da varredura (item a item)
+    </label>
+    <div style="font-size:12px;color:var(--suave);margin-top:5px;line-height:1.5">Transcreve TODOS os itens dos 6 eixos com a resposta dada (OK · N/A · PI · pendente), observações, medições, dados de entrada e as verbalizações — para levar direto à AEP/AET. Desmarque para um relatório só com o resumo executivo.</div>
+  </div>
+  <div class="nota">O relatório reúne o que já foi <b>salvo no GHE</b>: varredura, iluminância, conforto (calor e ruído), tarefas NIOSH e o consolidado de desconforto (Corlett). Gatilhos ainda pendentes aparecem sinalizados.</div>
+  <div id="prev"></div>
+</div>
+
+<div class="fab"><button class="btn" onclick="gerarPDF()">📄 Gerar PDF consolidado</button></div>
+
+<script>
+const esc=EC.esc, P=EC.proj(), B=EC.brand();
+
+/* ---------- escopo ---------- */
+function montarEscopo(){
+  const sel=document.getElementById('escopo');
+  let h='<option value="all">Projeto inteiro — todos os setores</option>';
+  P.setores.forEach(s=>{
+    h+='<option value="s:'+s.id+'">Setor · '+esc(s.nome)+'</option>';
+    (s.ghes||[]).forEach(g=>{ h+='<option value="g:'+g.id+'">GHE · '+esc(g.nome)+' ('+esc(s.nome)+')</option>'; });
+  });
+  sel.innerHTML=h;
+  const pre=new URLSearchParams(location.search).get('ghe');
+  if(pre&&EC.findGhe(pre)) sel.value='g:'+pre;
+}
+function selecionados(){
+  const v=document.getElementById('escopo').value, out=[];
+  P.setores.forEach(s=>(s.ghes||[]).forEach(g=>{
+    if(v==='all'||v==='s:'+s.id||v==='g:'+g.id) out.push({setor:s,ghe:g});
+  }));
+  return out;
+}
+
+/* ---------- prévia ---------- */
+function render(){
+  const list=selecionados(), el=document.getElementById('prev');
+  if(!list.length){ el.innerHTML='<div class="empty">Nada para relatar ainda.<br>Crie setores e GHEs no painel e rode a varredura.</div>'; return; }
+  el.innerHTML=list.map(({setor,ghe})=>previaGhe(setor,ghe)).join('');
+}
+function previaGhe(s,g){
+  const res=g.resultados||{}, vr=g.varreduraResumo, gt=EC.gatilhos(g), vd=EC.veredito(g);
+  let h='<div class="ghe-prev"><h3>'+esc(g.nome)+'</h3><div class="st">'+esc(s.nome)+(g.setor_func?' · '+esc(g.setor_func):'')+'</div>';
+  h+=ln('Varredura', vr?(vr.prog+'% · '+vr.ok+' Conforme · '+vr.na+' N/A · <span class="'+(vr.pi>0?'b-no':'b-ok')+'">'+vr.pi+' PI</span>'):'<span class="b-pd">pendente</span>');
+  const ilus=EC.arr(res,'iluminancia');
+  h+=ln('Iluminância', ilus.length?(ilus.length+' ambiente(s) · '+(ilus.some(r=>/NÃO/i.test(r.veredito||''))?'<span class="b-no">com NÃO CONFORME</span>':'<span class="b-ok">todos conformes</span>')):stGat(gt,'iluminancia'));
+  h+=ln('Conforto', res.conforto?fmtV(res.conforto.global):stGat(gt,'conforto'));
+  h+=ln('NIOSH', EC.arr(res,'niosh').length?EC.arr(res,'niosh').length+' tarefa(s) · pior IL '+piorIL(EC.arr(res,'niosh')):stGat(gt,'niosh'));
+  const mets=EC.metodosDoGhe(g);
+  if(mets.length){
+    const piorIE=Math.max(...mets.map(m=>m.ie||0));
+    const porNome={}; mets.forEach(m=>porNome[m.nome]=(porNome[m.nome]||0)+1);
+    h+=ln('Métodos aplicados', Object.entries(porNome).map(([n,q])=>n+(q>1?' ×'+q:'')).join(' · ')+' — <span class="'+(piorIE>=4?'b-no':piorIE>=3?'b-pd':'b-ok')+'">pior IE '+piorIE+'</span>');
+  }
+  const aet=EC.sugestaoAET(g);
+  h+=ln('AET (NR-17, 17.3.2)', aet.indicada===true?'<span class="b-no">INDICADA — alínea(s) "'+aet.alineas.join('", "')+'"</span>':(aet.indicada==='recomendada'?'<span class="b-pd">RECOMENDADA — ME/EPP/MEI dispensada por "a"/"b" (17.3.4)</span>':(aet.indicada==='avaliar'?'<span class="b-pd">AVALIAR — ver motivos no PDF</span>':'<span class="b-ok">não indicada pelos dados</span>')));
+  h+=ln('KIM-LHC', EC.arr(res,'kimlhc').length?EC.arr(res,'kimlhc').length+' subtarefa(s) · pior '+piorKim(EC.arr(res,'kimlhc')):stGat(gt,'kimlhc'));
+  h+=ln('KIM-PP', EC.arr(res,'kimpp').length?EC.arr(res,'kimpp').length+' subtarefa(s) · pior '+piorKim(EC.arr(res,'kimpp')):stGat(gt,'kimpp'));
+  h+=ln('Strain Index', EC.arr(res,'strain').length?EC.arr(res,'strain').length+' tarefa(s) · pior '+piorStrain(EC.arr(res,'strain')):stGat(gt,'strain'));
+  h+=ln('ROSA', EC.arr(res,'rosa').length?EC.arr(res,'rosa').length+' posto(s) · pior escore '+piorRosa(EC.arr(res,'rosa')):stGat(gt,'rosa'));
+  h+=ln('Corlett', res.corlett?res.corlett.n+' trabalhador(es) · '+res.corlett.regioes.length+' região(ões)':stGat(gt,'corlett'));
+  const nVerbCorlett=res.corlett?(res.corlett.regioes||[]).reduce((t,x)=>t+((x.obs||[]).length),0):0;
+  const temVerb=[];
+  if(g.verbal) temVerb.push('varredura ✓');
+  if(nVerbCorlett) temVerb.push('Corlett: '+nVerbCorlett+' relato(s)');
+  h+=ln('Verbalizações', temVerb.length?'<span class="b-ok">'+temVerb.join(' · ')+'</span>':'<span style="color:var(--suave)">nenhuma registrada</span>');
+  if(gt.externos.length) h+=ln('Métodos externos', gt.externos.length+' pendente(s)');
+  h+=ln('Situação do GHE', vd.semDados?'<span class="b-pd">sem dados</span>':(vd.conforme?'<span class="b-ok">sem não conformidade</span>':'<span class="b-no">NÃO CONFORME</span>'));
+  return h+'</div>';
+}
+function ln(k,v){ return '<div class="ln"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+function fmtV(t){ return /NÃO/i.test(t||'')?'<span class="b-no">'+esc(t)+'</span>':'<span class="b-ok">'+esc(t)+'</span>'; }
+function stGat(gt,id){ const t=gt.lista.find(x=>x.id===id); return (t&&t.ativo)?'<span class="b-pd">gatilho pendente</span>':'<span style="color:var(--suave)">—</span>'; }
+function nioInv(n){ return n.inviavel||n.il===Infinity||/INVI/i.test(n.veredito||''); }
+function piorIL(arr){ let m=0,inf=false; arr.forEach(n=>{ if(nioInv(n))inf=true; else if(n.il>m)m=n.il; }); return inf?'∞':m.toFixed(2); }
+function piorKim(arr){ let m=0,r=1; arr.forEach(k=>{ if((k.escore||0)>m){m=k.escore;r=k.nivel||1;} }); const cl=r>=3?'b-no':(r>=2?'':'b-ok'); return '<span class="'+cl+'">'+m+' pts · Risco '+r+'</span>'; }
+function piorRosa(arr){ let m=0; arr.forEach(k=>{ if((k.escore||0)>m)m=k.escore; }); const cl=m>=5?'b-no':'b-ok'; return '<span class="'+cl+'">'+m+'</span>'; }
+function piorStrain(arr){ let m=0; arr.forEach(k=>{ if((k.si||0)>m)m=k.si; }); const cl=m>=7?'b-no':(m>3?'':'b-ok'); return '<span class="'+cl+'">SI '+(Math.round(m*10)/10).toString().replace('.',',')+'</span>'; }
+
+/* ============================================================
+   PDF CONSOLIDADO — motor visual
+   Barras, escalas e zonas de risco desenhadas com primitivas
+   do jsPDF (retângulos/círculos), não com caracteres.
+   ============================================================ */
+const NAVY=[18,32,46],TINTA2=[36,67,92],VERDE=[31,138,84],VERM=[180,35,42],AMAR=[183,121,31],
+      CINZA=[97,112,127],LINHA=[213,219,227],PAPEL=[240,243,245],TXT=[27,36,49],
+      VERDE_BG=[224,240,231],VERM_BG=[251,228,229],AMAR_BG=[253,241,220];
+function sane(s){ return (s==null?'':String(s)).normalize('NFC')
+  .replace(/→/g,'>').replace(/←/g,'<').replace(/∞/g,'infinito')
+  .replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[—–]/g,'-')
+  .replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'"); }
+function corIL(il){ if(il==null||il===Infinity) return VERM; if(il<=1) return VERDE; if(il<=3) return AMAR; return VERM; }
+function corPctPdf(p){ if(p<=0)return VERDE; if(p<=25)return [204,166,20]; if(p<=50)return [240,138,36]; if(p<=75)return [224,86,42]; return [192,32,42]; }
+
+function gerarPDF(){
+  if(!window.jspdf||!window.jspdf.jsPDF){ alert('Abra o app com internet uma vez para carregar o gerador de PDF.'); return; }
+  const list=selecionados();
+  if(!list.length){ alert('Nada para relatar.'); return; }
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,M=14,CW=W-2*M; let y;
+
+  const setF=(st,sz,cor)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...(cor||TXT));};
+  function quebra(need){ if(y+need>H-20){ doc.addPage(); y=16; } }
+  function rodape(){
+    const n=doc.getNumberOfPages();
+    for(let i=1;i<=n;i++){ doc.setPage(i);
+      doc.setDrawColor(...LINHA); doc.setLineWidth(.25); doc.line(M,H-14,W-M,H-14);
+      setF('normal',7.5,CINZA);
+      const rod=[B.nome,B.reg].filter(Boolean).join('  ·  ')||'ErgoCampo - ferramentas de campo para SST';
+      doc.text(sane(rod),M,H-9);
+      doc.text('pág. '+i+' de '+n,W-M,H-9,{align:'right'});
+    }
+  }
+  // título de bloco com régua
+  function bloco(txt,dir){ quebra(9);
+    setF('bold',7.6,TINTA2); doc.text(sane(txt.toUpperCase()),M,y);
+    if(dir){ setF('normal',7.2,CINZA); doc.text(sane(dir),W-M,y,{align:'right'}); }
+    doc.setDrawColor(...LINHA); doc.setLineWidth(.25); doc.line(M,y+1.5,W-M,y+1.5);
+    y+=5.6; }
+  // trilho + preenchimento proporcional
+  function barra(x,yy,w,h,frac,cor){
+    doc.setFillColor(...PAPEL); doc.setDrawColor(...LINHA); doc.setLineWidth(.2);
+    doc.roundedRect(x,yy,w,h,h/2,h/2,'FD');
+    const fw=Math.min(w,Math.max(frac>0?h:0,w*frac));
+    if(fw>0){ doc.setFillColor(...cor); doc.roundedRect(x,yy,fw,h,h/2,h/2,'F'); } }
+  function kv(k,v){ quebra(6);
+    setF('bold',9,TINTA2); doc.text(sane(k),M+2,y);
+    setF('normal',9,TXT); doc.text(sane(v),M+52,y); y+=6; }
+
+  /* ================= CAPA ================= */
+  doc.setFillColor(...NAVY); doc.rect(0,0,W,70,'F');
+  doc.setFillColor(...VERDE); doc.rect(0,70,W,2.5,'F');
+  if(B.logo){ try{ const asp=B.logoAsp||2.4, lw=Math.min(46,16*asp); doc.addImage(B.logo,'PNG',M,12,lw,lw/asp);}catch(e){} }
+  setF('bold',19,[255,255,255]); doc.text('Relatório Consolidado',M,44);
+  setF('bold',13,[127,212,166]); doc.text('Avaliação Ergonômica de Campo - por GHE',M,52);
+  setF('normal',8.5,[195,209,226]);
+  doc.text('Varredura NR-17  ·  Iluminância NHO 11  ·  Conforto térmico e acústico  ·  NIOSH  ·  Corlett',M,60);
+  y=84;
+  kv('Empresa avaliada',P.empresa||'-');
+  kv('Responsável técnico',P.resp||B.nome||'-');
+  kv('Data de referência',P.dataRef||EC.hoje());
+  const escSel=document.getElementById('escopo');
+  kv('Abrangência',escSel.options[escSel.selectedIndex].text);
+  kv('GHEs no relatório',String(list.length));
+  y+=5;
+
+  /* ================= SEÇÃO POR GHE ================= */
+  list.forEach(({setor,ghe})=>{
+    const res=ghe.resultados||{}, vr=ghe.varreduraResumo, gt=EC.gatilhos(ghe), vd=EC.veredito(ghe);
+    const ilus=EC.arr(res,'iluminancia'), nio=EC.arr(res,'niosh');
+
+    /* --- banda do GHE com situação --- */
+    quebra(34);
+    doc.setFillColor(...NAVY); doc.rect(M,y,CW,10,'F');
+    setF('bold',10,[255,255,255]);
+    doc.text(sane((setor.nome+'  ·  '+ghe.nome).toUpperCase()).slice(0,58),M+3,y+6.4);
+    const stCor=vd.semDados?AMAR:(vd.conforme?VERDE:VERM);
+    const stTxt=vd.semDados?'SEM DADOS':(vd.conforme?'SEM NÃO CONFORMIDADE':'NÃO CONFORME');
+    setF('bold',6.8,[255,255,255]);
+    const cwch=doc.getTextWidth(sane(stTxt))+6;
+    doc.setFillColor(...stCor); doc.roundedRect(W-M-cwch-2.2,y+2.3,cwch,5.4,1.3,1.3,'F');
+    doc.text(sane(stTxt),W-M-2.2-cwch/2,y+6,{align:'center'});
+    y+=12.6;
+    if(ghe.setor_func||ghe.efetivo||ghe.data){ setF('normal',8,CINZA);
+      doc.text(sane([ghe.setor_func,ghe.efetivo?('efetivo observado: '+ghe.efetivo):'',ghe.data?('varredura em '+ghe.data):''].filter(Boolean).join('   ·   ')),M,y); y+=5; }
+    // identificação exigida pelo inventário (NR-01): funções, ambiente, atividade real, jornada, agrupamento
+    [['Funções / efetivo',ghe.funcoes],['Descrição do setor',ghe.descSetor],['Atividade real observada',ghe.descAtiv],
+     ['Jornada',ghe.jornada],['Critério de agrupamento (1.5.4.3.1)',ghe.criterio]].forEach(([k,v])=>{
+      if(!v) return;
+      const lines=doc.splitTextToSize(sane(v),CW-52);
+      quebra(lines.length*4.2+2);
+      setF('bold',7.6,TINTA2); doc.text(sane(k),M+2,y);
+      setF('normal',7.9,TXT); doc.text(lines,M+50,y);
+      y+=Math.max(4.6,lines.length*4.2)+1.4;
+    });
+    y+=1;
+
+    /* --- painel de status (5 cartões) --- */
+    const cards=[
+      ['VARREDURA', vr?(vr.pi>0?vr.pi+' PI':'CONFORME'):'PENDENTE', vr?(vr.pi>0?VERM:VERDE):AMAR],
+      ['ILUMINÂNCIA', ilus.length?(ilus.some(r=>/NÃO/i.test(r.veredito||''))?'NÃO CONF.':'CONFORME'):(gatAtivo(gt,'iluminancia')?'GATILHO':'-'),
+        ilus.length?(ilus.some(r=>/NÃO/i.test(r.veredito||''))?VERM:VERDE):(gatAtivo(gt,'iluminancia')?AMAR:CINZA)],
+      ['CONFORTO', res.conforto?(/NÃO/i.test(res.conforto.global)?'NÃO CONF.':'CONFORME'):(gatAtivo(gt,'conforto')?'GATILHO':'-'),
+        res.conforto?(/NÃO/i.test(res.conforto.global)?VERM:VERDE):(gatAtivo(gt,'conforto')?AMAR:CINZA)],
+      (function(){
+        const mets=EC.metodosDoGhe(ghe);
+        const temBio=nio.length||mets.length;
+        const gatBio=gatAtivo(gt,'niosh')||gt.lista.some(t=>['kimlhc','kimpp','strain','reba','rula','rosa'].includes(t.id)&&t.ativo&&!t.feito);
+        if(!temBio) return ['BIOMECÂNICA', gatBio?'GATILHO':'-', gatBio?AMAR:CINZA];
+        const piorIE=mets.length?Math.max(...mets.map(m=>m.ie||0)):0;
+        const nioAlto=nio.some(nioInv)||nio.some(n=>n.il>1);
+        const pior=Math.max(piorIE, nioAlto?4:(nio.length?2:0));
+        const rot=(nio.length?('IL '+piorIL(nio)):'')+(nio.length&&mets.length?' · ':'')+(mets.length?('IE '+piorIE):'');
+        return ['BIOMECÂNICA', rot, pior>=4?VERM:pior>=3?AMAR:VERDE];
+      })(),
+      ['CORLETT', res.corlett?(res.corlett.n+' trab.'):(gatAtivo(gt,'corlett')?'GATILHO':'-'),
+        res.corlett?TINTA2:(gatAtivo(gt,'corlett')?AMAR:CINZA)],
+    ];
+    quebra(15);
+    const cwd=(CW-4*2)/5;
+    cards.forEach((c,i)=>{ const x=M+i*(cwd+2);
+      doc.setFillColor(...PAPEL); doc.setDrawColor(...LINHA); doc.setLineWidth(.2);
+      doc.roundedRect(x,y,cwd,11.5,1.6,1.6,'FD');
+      setF('bold',6,CINZA); doc.text(c[0],x+cwd/2,y+4.2,{align:'center'});
+      setF('bold',7.6,c[2]); doc.text(sane(c[1]),x+cwd/2,y+8.9,{align:'center'});
+    });
+    y+=16;
+
+    /* --- varredura: barra empilhada + PIs --- */
+    if(vr){
+      bloco('Varredura de campo - 6 eixos NR-17', (vr.prog<100?vr.prog+'% preenchida · ':'')+(vr.quando?'em '+vr.quando:''));
+      const tot=(vr.ok+vr.na+vr.pi)||1, bh=4.6; let x=M;
+      [[vr.ok,VERDE],[vr.na,[178,188,199]],[vr.pi,VERM]].forEach(([n,c])=>{
+        const w=CW*n/tot; if(w>0){ doc.setFillColor(...c); doc.rect(x,y,w,bh,'F'); x+=w; } });
+      doc.setDrawColor(...LINHA); doc.setLineWidth(.2); doc.rect(M,y,CW,bh);
+      y+=bh+3.6;
+      setF('normal',7.3,CINZA);
+      doc.text(sane(vr.ok+' conformes    ·    '+vr.na+' não aplicáveis    ·    '+vr.pi+' pontos de intervenção (PI)'),M,y); y+=5;
+      if(vr.pi>0&&vr.piList&&vr.piList.length){
+        vr.piList.forEach(p=>{
+          const lines=doc.splitTextToSize(sane(p.txt+(p.obs?(' | Obs.: '+p.obs):'')),CW-17);
+          quebra(lines.length*3.8+3);
+          doc.setFillColor(...TINTA2); doc.roundedRect(M,y-3.1,12.5,4.8,1,1,'F');
+          setF('bold',6.2,[255,255,255]); doc.text('EIXO '+sane(String(p.eixo)),M+6.25,y,{align:'center'});
+          setF('normal',7.8,TXT); doc.text(lines,M+15.5,y);
+          y+=lines.length*3.8+2.4;
+        });
+      }
+      y+=1.5;
+    } else {
+      bloco('Varredura de campo - 6 eixos NR-17','');
+      setF('bold',8.2,AMAR); doc.text('PENDENTE - ficha não preenchida. É a varredura que dispara os gatilhos deste GHE.',M+2,y); y+=7;
+    }
+
+    /* --- checklist completo, item a item (transcrição para AEP/AET) --- */
+    if(document.getElementById('optCompleto').checked && ghe.resp && Object.keys(ghe.resp).length){
+      const CHIP={OK:{t:'OK',c:VERDE},NA:{t:'N/A',c:[120,132,145]},PI:{t:'PI',c:VERM},PEND:{t:'—',c:AMAR}};
+      function itemRow(chipKey,txt,ref,obs){
+        const ch=CHIP[chipKey];
+        const lines=doc.splitTextToSize(sane(txt)+(ref?('   ['+sane(ref)+']'):''),CW-16);
+        const obsLines=obs?doc.splitTextToSize(sane('Obs.: '+obs),CW-18):[];
+        quebra(lines.length*3.6+obsLines.length*3.4+3);
+        doc.setFillColor(...ch.c); doc.roundedRect(M,y-2.9,9.5,4.4,1,1,'F');
+        setF('bold',6.4,[255,255,255]); doc.text(ch.t,M+4.75,y+0.1,{align:'center'});
+        setF('normal',7.6,chipKey==='PEND'?CINZA:TXT); doc.text(lines,M+12,y);
+        y+=lines.length*3.6;
+        if(obsLines.length){ setF('italic',7.1,TINTA2); doc.text(obsLines,M+14,y); y+=obsLines.length*3.4; }
+        y+=1.6;
+      }
+      EC.EIXOS.forEach(E=>{
+        if(E.opcional && !EC.eixoAtivado(ghe,E)) return;
+        // subtítulo do eixo
+        quebra(9);
+        doc.setFillColor(232,237,242); doc.rect(M,y-3.4,CW,5.6,'F');
+        setF('bold',7.4,TINTA2); doc.text(sane('EIXO '+E.n+' - '+E.t+(E.sub?('   ·   '+E.sub):'')).toUpperCase().slice(0,110),M+2,y);
+        y+=5.4;
+        if(E.tipo==='triagem'){
+          E.familias.forEach((f,i)=>{
+            const st=(ghe.resp['T'+E.n+'_'+i])||{};
+            const flags=[st.F?'F (frequência)':'',st.D?'D (duração)':'',st.Fo?'Fo (força)':''].filter(Boolean).join(' · ');
+            const chip=flags?'PI':((st.obs)?'OK':'PEND');
+            itemRow(chip, f.f+' -> método: '+f.m+(flags?('  |  fatores: '+flags):''), '', st.obs||'');
+          });
+        } else {
+          E.itens.forEach((it,i)=>{
+            const st=(ghe.resp[E.n+'_'+i])||{};
+            const chip=st.v==='OK'?'OK':st.v==='NA'?'NA':st.v==='PI'?'PI':'PEND';
+            itemRow(chip, it.x, it.r||'', st.obs||'');
+          });
+        }
+        // medições obrigatórias (eixo 3)
+        if(E.medicao){
+          const m=ghe.medicoes||{};
+          const tem=[m.lux,m.ruido,m.temp,m.umid].some(x=>x);
+          if(tem){ quebra(7);
+            setF('bold',7.2,[150,110,20]); doc.text(sane('Medições registradas no GHE:'),M+2,y);
+            setF('normal',7.6,TXT);
+            doc.text(sane([m.lux?('iluminância '+m.lux+' lux'):'',m.ruido?('ruído '+m.ruido+' dB(A)'):'',m.temp?('temperatura '+m.temp+' °C'):'',m.umid?('umidade '+m.umid+' %'):''].filter(Boolean).join('    ·    ')),M+46,y);
+            y+=5.4; }
+        }
+        // dados de entrada dos métodos (eixo 4)
+        if(E.dados){
+          const d=ghe.dados||{};
+          const tem=[d.ciclo,d.ciclos,d.pausas,d.expo].some(x=>x);
+          if(tem){ quebra(7);
+            setF('bold',7.2,TINTA2); doc.text(sane('Dados de entrada dos métodos:'),M+2,y);
+            setF('normal',7.6,TXT);
+            doc.text(sane([d.ciclo?('ciclo '+d.ciclo+' min'):'',d.ciclos?(d.ciclos+' ciclos/turno'):'',d.pausas?('pausas: '+d.pausas):'',d.expo?('exposição '+d.expo+' h/turno'):''].filter(Boolean).join('    ·    ')),M+46,y);
+            y+=5.4; }
+        }
+        y+=1.2;
+      });
+      y+=1;
+    }
+
+    /* --- verbalizações e observações do GHE — SEMPRE no relatório --- */
+    if(ghe.verbal){
+      const vl=doc.splitTextToSize(sane(ghe.verbal),CW-12);
+      quebra(vl.length*3.9+11);
+      const hh=vl.length*3.9+9;
+      doc.setFillColor(246,248,244); doc.setDrawColor(...VERDE); doc.setLineWidth(.3);
+      doc.roundedRect(M,y,CW,hh,1.5,1.5,'FD');
+      doc.setFillColor(...VERDE); doc.rect(M,y,1.6,hh,'F');
+      setF('bold',7.3,VERDE); doc.text(sane('VERBALIZAÇÕES DOS TRABALHADORES (citação fiel, sem identificação)'),M+5,y+4.6);
+      setF('italic',7.9,TXT); doc.text(vl,M+5,y+9.2);
+      y+=hh+4;
+    }
+    if(ghe.obsGeral){
+      const ol=doc.splitTextToSize(sane(ghe.obsGeral),CW-8);
+      quebra(ol.length*3.8+9);
+      setF('bold',7.3,TINTA2); doc.text(sane('OBSERVAÇÕES GERAIS DO GHE'),M+2,y); y+=4.4;
+      setF('normal',7.9,TXT); doc.text(ol,M+2,y); y+=ol.length*3.8+3;
+    }
+
+    /* --- iluminância: barra medido × mínimo exigido --- */
+    if(ilus.length){
+      bloco('Iluminância - NHO 11','');
+      ilus.forEach(r=>{
+        const im=parseFloat(String(r.im).replace(',','.'));
+        const ex=parseFloat(String(r.exigido||'').replace(',','.'))||0;
+        const ok=!/NÃO/i.test(r.veredito||'');
+        quebra(14);
+        setF('bold',8,TXT); doc.text(sane(r.ambiente||'ambiente'),M,y);
+        setF('bold',8,ok?VERDE:VERM);
+        doc.text(sane((r.veredito||'')+'   ·   '+r.im+' lux'+(ex?('  (mín. '+ex+')'):'')+(r.quando?('   ·   '+r.quando):'')),W-M,y,{align:'right'});
+        y+=2.4;
+        const maxv=Math.max(im||0,ex||0)*1.25||1;
+        barra(M,y,CW,3.4,(im||0)/maxv,ok?VERDE:VERM);
+        if(ex){ const tx=M+CW*Math.min(ex/maxv,1);
+          doc.setDrawColor(...NAVY); doc.setLineWidth(.55); doc.line(tx,y-1.2,tx,y+4.6);
+          setF('normal',6.2,CINZA); doc.text(sane('mínimo exigido: '+ex+' lux'),Math.min(Math.max(tx,M+14),W-M-14),y+7.4,{align:'center'}); }
+        y+=10;
+        if(r.nota){ const nl=doc.splitTextToSize(sane(r.nota),CW-4);
+          quebra(nl.length*3.4+2); setF('italic',7.2,CINZA); doc.text(nl,M+2,y); y+=nl.length*3.4+2; }
+      });
+      y+=1;
+    } else if(gatAtivo(gt,'iluminancia')){
+      bloco('Iluminância - NHO 11','');
+      setF('bold',8.2,AMAR); doc.text('GATILHO PENDENTE - medição indicada pela varredura (eixo 3).',M+2,y); y+=7;
+    }
+
+    /* --- conforto: escala de temperatura + barra de ruído --- */
+    if(res.conforto){
+      const r=res.conforto;
+      bloco('Conforto térmico e acústico - NR-17',(r.quando?'em '+r.quando:''));
+      // veredito global
+      quebra(6);
+      setF('bold',8.4,/NÃO/i.test(r.global)?VERM:VERDE);
+      doc.text(sane('Veredito global: '+r.global),M+2,y); y+=6;
+      // temperatura na régua 10-35 °C com faixa de conforto 18-25
+      const t=parseFloat(String(r.tempAr||'').replace(',','.'));
+      if(!isNaN(t)){
+        quebra(15);
+        setF('bold',7.8,TXT); doc.text('Temperatura do ar',M,y);
+        setF('bold',7.8,/NÃO/i.test(r.calor||'')?VERM:VERDE);
+        doc.text(sane((r.calor||'')+'   ·   '+r.tempAr+' °C'),W-M,y,{align:'right'});
+        y+=2.4;
+        const lo=10,hi=35,fx=v=>M+CW*(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo);
+        doc.setFillColor(...PAPEL); doc.setDrawColor(...LINHA); doc.setLineWidth(.2); doc.rect(M,y,CW,3.4,'FD');
+        doc.setFillColor(...VERDE_BG); doc.rect(fx(18),y,fx(25)-fx(18),3.4,'F');
+        doc.setDrawColor(...VERDE); doc.setLineWidth(.3); doc.rect(fx(18),y,fx(25)-fx(18),3.4);
+        doc.setFillColor(...(t>=18&&t<=25?VERDE:VERM)); doc.circle(fx(t),y+1.7,1.7,'F');
+        setF('normal',6.2,CINZA);
+        doc.text('10',M,y+7.2); doc.text('18',fx(18),y+7.2,{align:'center'});
+        doc.text(sane('faixa de conforto (climatizado)'),(fx(18)+fx(25))/2,y+7.2,{align:'center'});
+        doc.text('25',fx(25),y+7.2,{align:'center'}); doc.text(sane('35 °C'),W-M,y+7.2,{align:'right'});
+        y+=11;
+      }
+      // ruído medido × referência
+      const rm=parseFloat(String(r.ruidoMedido||'').replace(',','.'));
+      const rf=parseFloat(String(r.ruidoRef||'').replace(',','.'));
+      if(!isNaN(rm)){
+        quebra(14);
+        setF('bold',7.8,TXT); doc.text(sane('Ruído de fundo (Leq)'),M,y);
+        setF('bold',7.8,/NÃO/i.test(r.ruido||'')?VERM:VERDE);
+        doc.text(sane((r.ruido||'')+'   ·   '+r.ruidoMedido+' dB(A)'+(isNaN(rf)?'':('  (ref. '+r.ruidoRef+')'))),W-M,y,{align:'right'});
+        y+=2.4;
+        const maxr=Math.max(rm,isNaN(rf)?0:rf)*1.25||1;
+        barra(M,y,CW,3.4,rm/maxr,(!isNaN(rf)&&rm>rf)?VERM:VERDE);
+        if(!isNaN(rf)){ const tx=M+CW*Math.min(rf/maxr,1);
+          doc.setDrawColor(...NAVY); doc.setLineWidth(.55); doc.line(tx,y-1.2,tx,y+4.6);
+          setF('normal',6.2,CINZA); doc.text(sane('referência: '+rf+' dB(A)'),Math.min(Math.max(tx,M+14),W-M-14),y+7.4,{align:'center'}); }
+        y+=10.5;
+      }
+      // detalhe do não climatizado, se houver
+      if(r.tempNat){ setF('normal',7.2,CINZA); doc.text(sane('Temperatura natural registrada: '+r.tempNat+' °C'),M+2,y); y+=5; }
+      y+=1;
+    } else if(gatAtivo(gt,'conforto')){
+      bloco('Conforto térmico e acústico - NR-17','');
+      setF('bold',8.2,AMAR); doc.text('GATILHO PENDENTE - medição indicada pela varredura (eixo 3).',M+2,y); y+=7;
+    }
+
+    /* --- NIOSH: IL nas zonas de risco --- */
+    if(nio.length){
+      bloco('NIOSH - levantamento manual de carga','');
+      nio.forEach((n,i)=>{
+        const il=nioInv(n)?null:n.il;
+        quebra(17);
+        setF('bold',8,TXT);
+        doc.text(sane('Tarefa '+(i+1)+((n.tarefa&&n.tarefa!=='-'&&n.tarefa!=='—')?(' - '+n.tarefa):'')).slice(0,70),M,y);
+        setF('bold',8,corIL(nioInv(n)?Infinity:n.il));
+        doc.text(sane('IL '+(il==null?'infinito':il.toFixed(2))+(n.quando?('   ·   '+n.quando):'')),W-M,y,{align:'right'});
+        y+=2.4;
+        // régua com zonas: 0-1 aceitável · 1-3 moderado · >3 alto
+        const maxv=Math.max(3.5,(il||3.5)*1.15), fx=v=>M+CW*Math.min(v,maxv)/maxv, bh=3.4;
+        doc.setFillColor(...VERDE_BG); doc.rect(M,y,fx(1)-M,bh,'F');
+        doc.setFillColor(...AMAR_BG);  doc.rect(fx(1),y,fx(3)-fx(1),bh,'F');
+        doc.setFillColor(...VERM_BG);  doc.rect(fx(3),y,M+CW-fx(3),bh,'F');
+        doc.setDrawColor(...LINHA); doc.setLineWidth(.2); doc.rect(M,y,CW,bh);
+        [1,3].forEach(v=>{ doc.setDrawColor(...NAVY); doc.setLineWidth(.4); doc.line(fx(v),y-1,fx(v),y+bh+1); });
+        doc.setFillColor(...corIL(nioInv(n)?Infinity:n.il)); doc.circle(il==null?M+CW-2:fx(il),y+bh/2,1.7,'F');
+        setF('normal',6.2,CINZA);
+        doc.text(sane('aceitável'),(M+fx(1))/2,y+bh+3.6,{align:'center'});
+        doc.text('1,0',fx(1),y+bh+3.6,{align:'center'});
+        doc.text(sane('moderado'),(fx(1)+fx(3))/2,y+bh+3.6,{align:'center'});
+        doc.text('3,0',fx(3),y+bh+3.6,{align:'center'});
+        doc.text(sane('alto'),(fx(3)+M+CW)/2,y+bh+3.6,{align:'center'});
+        y+=bh+6.4;
+        setF('normal',7.2,CINZA);
+        doc.text(sane('Peso '+(n.peso!=null?n.peso+' kg':'-')+'   ·   RWL origem '+(n.rwlOrigem!=null?n.rwlOrigem+' kg':'-')+(n.rwlDestino!=null?('   ·   RWL destino '+n.rwlDestino+' kg'):'')),M+2,y);
+        y+=6;
+      });
+      y+=1;
+    } else if(gatAtivo(gt,'niosh')){
+      bloco('NIOSH - levantamento manual de carga','');
+      setF('bold',8.2,AMAR); doc.text(sane('GATILHO PENDENTE - triagem F·D·Fo positiva no eixo 5.'),M+2,y); y+=7;
+    }
+
+    /* --- métodos biomecânicos: régua única de IE (1–5) --- */
+    (function(){
+      const mets=EC.metodosDoGhe(ghe);
+      if(!mets.length) return;
+      bloco('Métodos biomecânicos aplicados - escala de IE (1-5)','');
+      mets.forEach(m=>{
+        quebra(15);
+        setF('bold',8,TXT);
+        doc.text(sane(m.nome+((m.tarefa&&m.tarefa!=='-'&&m.tarefa!=='—')?(' - '+m.tarefa):'')).slice(0,72),M,y);
+        const cor=m.ie==null?CINZA:(m.ie>=4?VERM:m.ie>=3?AMAR:VERDE);
+        setF('bold',8,cor);
+        doc.text(sane((m.veredito||('IE '+m.ie))+(m.quando?('   ·   '+m.quando):'')),W-M,y,{align:'right'});
+        y+=2.4;
+        // régua IE 1..5 com zonas (1-2 verde · 3 âmbar · 4-5 vermelho)
+        const fx=v=>M+CW*(Math.min(Math.max(v,1),5)-1)/4, bh=3.4;
+        doc.setFillColor(...VERDE_BG); doc.rect(M,y,fx(2.5)-M,bh,'F');
+        doc.setFillColor(...AMAR_BG);  doc.rect(fx(2.5),y,fx(3.5)-fx(2.5),bh,'F');
+        doc.setFillColor(...VERM_BG);  doc.rect(fx(3.5),y,M+CW-fx(3.5),bh,'F');
+        doc.setDrawColor(...LINHA); doc.setLineWidth(.2); doc.rect(M,y,CW,bh);
+        [2,3,4].forEach(v=>{ doc.setDrawColor(...NAVY); doc.setLineWidth(.3); doc.line(fx(v),y-0.8,fx(v),y+bh+0.8); });
+        if(m.ie!=null){ doc.setFillColor(...cor); doc.circle(fx(m.ie),y+bh/2,1.7,'F'); }
+        setF('normal',6.2,CINZA);
+        [1,2,3,4,5].forEach(v=>doc.text(String(v),fx(v),y+bh+3.4,{align:'center'}));
+        y+=bh+5.8;
+        if(m.risco){ setF('normal',7.2,CINZA); doc.text(sane('Faixa do método: '+m.risco).slice(0,110),M+2,y); y+=5; }
+      });
+      y+=1;
+    })();
+
+    /* --- Corlett: barras por região --- */
+    if(res.corlett){
+      const r=res.corlett;
+      bloco('Corlett - percepção de desconforto', r.n+' trabalhador(es)'+(r.quando?' · em '+r.quando:''));
+      if(r.regioes&&r.regioes.length){
+        r.regioes.forEach(reg=>{
+          quebra(6.6);
+          setF('normal',7.8,TXT); doc.text(sane(reg.nome).slice(0,30),M,y+2.5);
+          barra(M+50,y,CW-50-24,3.2,reg.pct/100,corPctPdf(reg.pct));
+          setF('bold',7.6,corPctPdf(reg.pct));
+          doc.text(sane(reg.pct+'%'+(reg.rel?(' ('+reg.rel+' rel.)'):'')),W-M,y+2.5,{align:'right'});
+          y+=6.3;
+          // verbalizações registradas para esta região (citação fiel)
+          if(reg.obs&&reg.obs.length){
+            reg.obs.forEach(o=>{
+              const ol=doc.splitTextToSize(sane('"'+o+'"'),CW-20);
+              quebra(ol.length*3.4+1.6);
+              setF('italic',7.1,TINTA2); doc.text(ol,M+6,y);
+              y+=ol.length*3.4+1.4;
+            });
+            y+=0.8;
+          }
+        });
+        setF('normal',6.4,CINZA);
+        doc.text(sane('% = proporção de trabalhadores do GHE com desconforto na região · (rel.) = relatam relação com o trabalho'),M,y+1); y+=6;
+      } else { setF('normal',7.8,TXT); doc.text('Nenhum desconforto relatado.',M+2,y); y+=6; }
+      y+=1;
+    } else if(gatAtivo(gt,'corlett')){
+      bloco('Corlett - percepção de desconforto','');
+      setF('bold',8.2,AMAR); doc.text('GATILHO PENDENTE - família biomecânica marcada na triagem.',M+2,y); y+=7;
+    }
+
+    /* --- métodos externos --- */
+    if(gt.externos.length){
+      quebra(8+gt.externos.length*4.4);
+      doc.setFillColor(...AMAR_BG); doc.setDrawColor(232,200,90); doc.setLineWidth(.3);
+      const hh=6+gt.externos.length*4.4;
+      doc.roundedRect(M,y,CW,hh,1.5,1.5,'FD');
+      setF('bold',7.2,[107,85,0]); doc.text(sane('MÉTODOS FORA DO APP - gatilhos da triagem biomecânica'),M+3,y+4.4);
+      setF('normal',7.6,[74,59,0]);
+      gt.externos.forEach((e,i)=>doc.text(sane('· '+e),M+3,y+8.6+i*4.4));
+      y+=hh+4;
+    }
+
+    /* --- sugestão técnica de AET (motor de regras 17.3.2) --- */
+    (function(){
+      const aet=EC.sugestaoAET(ghe);
+      const meio=(aet.indicada==='avaliar'||aet.indicada==='recomendada');
+      const cor=aet.indicada===true?VERM:(meio?AMAR:VERDE);
+      const bgc=aet.indicada===true?VERM_BG:(meio?AMAR_BG:VERDE_BG);
+      const tit=aet.indicada===true?'AET INDICADA — NR-17, 17.3.2 "'+aet.alineas.join('", "')+'"'
+        :(aet.indicada==='recomendada'?'AET RECOMENDADA — ME/EPP/MEI dispensada por "a"/"b" (17.3.4)'
+        :(aet.indicada==='avaliar'?'AVALIAR NECESSIDADE DE AET':'AET NÃO INDICADA PELOS DADOS REGISTRADOS'));
+      const linhas=[];
+      aet.motivos.forEach(mo=>linhas.push(...doc.splitTextToSize(sane('· '+mo.txt+'  ['+mo.al+']'),CW-10)));
+      const hh=10+(linhas.length?linhas.length*3.7+2:0)+4.5;
+      quebra(hh+4);
+      doc.setDrawColor(...cor); doc.setLineWidth(.5); doc.setFillColor(...bgc);
+      doc.roundedRect(M,y,CW,hh,1.6,1.6,'FD');
+      setF('bold',8.6,cor); doc.text(sane('SUGESTÃO TÉCNICA (automática) - AET · NR-17 item 17.3.2: '+tit),M+4,y+5.6);
+      if(linhas.length){ setF('normal',7.6,TXT); doc.text(linhas,M+4,y+10.2); }
+      setF('italic',6.4,CINZA);
+      doc.text(sane('Sugestão gerada por regras a partir dos dados registrados. A decisão sobre a AET é do responsável técnico.'),M+4,y+hh-2.6);
+      y+=hh+5;
+    })();
+
+    /* --- situação final do GHE --- */
+    quebra(14);
+    const motivos=[...new Set(vd.motivos)];
+    const cor=vd.semDados?AMAR:(vd.conforme?VERDE:VERM);
+    const bgc=vd.semDados?AMAR_BG:(vd.conforme?VERDE_BG:VERM_BG);
+    const stt=vd.semDados?'SEM DADOS SUFICIENTES':(vd.conforme?'SEM NÃO CONFORMIDADE REGISTRADA':'NÃO CONFORME');
+    const det=(!vd.semDados&&!vd.conforme)?motivos.join('  ·  '):'';
+    const detLines=det?doc.splitTextToSize(sane(det),CW-8):[];
+    const bx=9+(detLines.length?detLines.length*3.8+1.5:0);
+    doc.setDrawColor(...cor); doc.setLineWidth(.7); doc.setFillColor(...bgc);
+    doc.roundedRect(M,y,CW,bx,1.6,1.6,'FD');
+    setF('bold',9,cor); doc.text(sane('SITUAÇÃO DO GHE: '+stt),M+4,y+6);
+    if(detLines.length){ setF('normal',8,cor); doc.text(detLines,M+4,y+10.6); }
+    y+=bx+8;
+  });
+
+  /* nota final */
+  quebra(20);
+  setF('italic',7.6,CINZA);
+  const nota=doc.splitTextToSize(sane('Este relatório consolida instrumentos de apoio técnico do ErgoCampo. Os resultados dependem da correta medição em campo e da interpretação do profissional responsável, que detém a responsabilidade técnica. A gradação de risco (matriz, NRO/PC) é realizada na etapa de análise, conforme a metodologia adotada e as normas vigentes em sua edição oficial.'),CW);
+  doc.text(nota,M,y);
+
+  rodape();
+  const nome=(P.empresa||'Projeto').replace(/[^a-zA-Z0-9]/g,'_');
+  doc.save('Relatorio_Consolidado_'+nome+'.pdf');
+}
+function gatAtivo(gt,id){ const t=gt.lista.find(x=>x.id===id); return !!(t&&t.ativo); }
+
+montarEscopo(); render();
+</script>
+</body>
+</html>

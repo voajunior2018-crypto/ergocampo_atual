@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="theme-color" content="#12202e">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<title>ErgoCampo · Tabela de referência de iluminância</title>
+<style>
+  :root{--tinta:#12202e;--tinta2:#24435c;--verde:#1f8a54;--verde-d:#15683e;--linha:#d5dbe3;--papel:#f5f7f8;--branco:#fff;--texto:#1b2431;--suave:#61707f;--amarelo:#fdf4d8;--amarelo-b:#e8c85a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:40px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0d1824;color:var(--verde);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header{background:var(--tinta);color:#fff;padding:20px 16px;border-bottom:3px solid var(--verde)}
+  header h1{font-size:20px;font-weight:600}
+  header p{font-size:12.5px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .nota{background:var(--amarelo);border:1px solid var(--amarelo-b);border-radius:9px;padding:11px 13px;font-size:12.5px;color:#6b5500;line-height:1.5;margin-bottom:14px}
+  .addbox{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:14px}
+  .addbox h3{font-size:14px;color:var(--tinta);margin-bottom:10px}
+  .grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+  @media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:8px}}
+  label{display:block;font-size:11px;font-weight:600;color:var(--tinta2);margin:0 0 3px}
+  input{width:100%;font-size:15px;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;font-family:inherit}
+  input:focus{outline:2px solid var(--verde);border-color:var(--verde)}
+  .btn{background:var(--verde);color:#fff;border:none;padding:10px 16px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:10px;width:100%}
+  .btn:active{background:var(--verde-d)}
+  .search{width:100%;font-size:15px;padding:11px 13px;border:1px solid var(--linha);border-radius:10px;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:13.5px}
+  th{background:var(--tinta);color:#fff;padding:9px 8px;text-align:left;font-size:12px}
+  td{border-top:1px solid var(--linha);padding:8px;vertical-align:top}
+  tr:nth-child(even) td{background:#fafbfc}
+  .del{background:none;border:none;color:#b4232a;font-size:16px;cursor:pointer}
+  .empty{text-align:center;color:var(--suave);padding:26px 12px;font-size:13.5px;line-height:1.6}
+  .count{font-size:12px;color:var(--suave);margin:2px 4px 10px}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu">&#8249; Menu ErgoCampo</a>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><img src="img/quadro.webp" data-alt="quadro.webp" onerror="ecImgAlt(this)" style="width:46px;height:46px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>Tabela de referência de iluminância</h1>
+  <p>Sua tabela pessoal · ambiente → E (lux) · IRC · observações</p></div></div>
+</header>
+<div class="wrap">
+  <div class="nota">Esta tabela começa <b>vazia</b>. Cadastre os níveis mínimos de iluminância a partir da <b>norma técnica que você utiliza</b> (na edição que você possui a licença para consultar). Os dados ficam salvos apenas neste aparelho.</div>
+
+  <div class="addbox">
+    <h3>Adicionar entrada</h3>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label>Ambiente / atividade</label><input id="amb" placeholder="Ex.: Escritório — trabalho ao computador"></div>
+      <div><label>E (lux)</label><input id="lux" inputmode="numeric" placeholder="Ex.: 500"></div>
+      <div><label>IRC</label><input id="irc" inputmode="numeric" placeholder="Ex.: 80"></div>
+      <div><label>Obs. / Tcp</label><input id="obs" placeholder="Ex.: 4000 K"></div>
+    </div>
+    <button class="btn" onclick="add()">Adicionar à tabela</button>
+  </div>
+
+  <input class="search" id="busca" placeholder="🔍 Buscar ambiente…" oninput="render()">
+  <div class="count" id="count"></div>
+  <table id="tab"><thead><tr><th>Ambiente / atividade</th><th>E (lux)</th><th>IRC</th><th>Obs.</th><th></th></tr></thead><tbody id="tbody"></tbody></table>
+</div>
+
+<script>
+function load(){ try{return JSON.parse(localStorage.getItem('ec_quadro')||'[]')}catch(e){return[]} }
+function save(d){ try{localStorage.setItem('ec_quadro',JSON.stringify(d))}catch(e){alert('Não foi possível salvar.')} }
+let DATA=load();
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function add(){
+  const amb=document.getElementById('amb').value.trim();
+  if(!amb){alert('Informe o ambiente/atividade.');return;}
+  DATA.push({amb,lux:document.getElementById('lux').value.trim(),irc:document.getElementById('irc').value.trim(),obs:document.getElementById('obs').value.trim()});
+  DATA.sort((a,b)=>a.amb.localeCompare(b.amb,'pt'));
+  save(DATA);
+  ['amb','lux','irc','obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('amb').focus();
+  render();
+}
+function del(i){ if(!confirm('Remover esta entrada?'))return; DATA.splice(i,1); save(DATA); render(); }
+function render(){
+  const q=(document.getElementById('busca').value||'').toLowerCase();
+  const tb=document.getElementById('tbody'); tb.innerHTML='';
+  const filt=DATA.map((d,i)=>({d,i})).filter(x=>x.d.amb.toLowerCase().includes(q));
+  document.getElementById('count').textContent = DATA.length? (filt.length+' de '+DATA.length+' entradas') : '';
+  if(DATA.length===0){ tb.innerHTML='<tr><td colspan="5" class="empty">Tabela vazia. Adicione entradas acima a partir da sua norma de referência.</td></tr>'; return; }
+  if(filt.length===0){ tb.innerHTML='<tr><td colspan="5" class="empty">Nenhum ambiente encontrado para “'+esc(q)+'”.</td></tr>'; return; }
+  filt.forEach(x=>{
+    tb.innerHTML+='<tr><td>'+esc(x.d.amb)+'</td><td>'+esc(x.d.lux)+'</td><td>'+esc(x.d.irc)+'</td><td>'+esc(x.d.obs)+'</td><td><button class="del" onclick="del('+x.i+')">✕</button></td></tr>';
+  });
+}
+render();
+</script>
+</body>
+</html>
